@@ -1,0 +1,774 @@
+{
+  "schemaVersion": 1,
+  "kind": "catalog-seed",
+  "app": "minecraft",
+  "loaders": [
+    {
+      "key": "forge",
+      "name": "Forge",
+      "description": "Forge mod loader.",
+      "homepage": "https://files.minecraftforge.net",
+      "sides": "BOTH",
+      "position": 1,
+      "manifestKey": "minecraft/loader/forge",
+      "customVersions": true,
+      "status": "PUBLISHED",
+      "onlineNote": "Some servers refuse modified clients."
+    },
+    {
+      "key": "neoforge",
+      "name": "NeoForge",
+      "description": "NeoForge mod loader, the continuation of Forge.",
+      "homepage": "https://neoforged.net",
+      "sides": "BOTH",
+      "position": 2,
+      "manifestKey": "minecraft/loader/neoforge",
+      "customVersions": true,
+      "status": "PUBLISHED",
+      "onlineNote": "Some servers refuse modified clients."
+    },
+    {
+      "key": "fabric",
+      "name": "Fabric",
+      "description": "Lightweight modular mod loader.",
+      "homepage": "https://fabricmc.net",
+      "sides": "BOTH",
+      "position": 3,
+      "manifestKey": "minecraft/loader/fabric",
+      "customVersions": true,
+      "status": "PUBLISHED",
+      "onlineNote": "Some servers refuse modified clients."
+    },
+    {
+      "key": "quilt",
+      "name": "Quilt",
+      "description": "Fabric-compatible mod loader.",
+      "homepage": "https://quiltmc.org",
+      "sides": "BOTH",
+      "position": 4,
+      "manifestKey": "minecraft/loader/quilt",
+      "customVersions": true,
+      "status": "PUBLISHED",
+      "onlineNote": "Some servers refuse modified clients."
+    }
+  ],
+  "runtimes": [
+    {
+      "kind": "java",
+      "major": "8",
+      "vendorLabel": "Temurin 8u512-b09",
+      "entry": {
+        "windows-x64": "bin/java.exe",
+        "linux-x64": "bin/java",
+        "linux-arm64": "bin/java",
+        "macos-x64": "Contents/Home/bin/java"
+      },
+      "stripSingleRoot": true,
+      "status": "PUBLISHED",
+      "artifacts": [
+        {
+          "key": "runtime",
+          "platform": "windows-x64",
+          "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u512-b09/OpenJDK8U-jre_x64_windows_hotspot_8u512b09.zip",
+          "sha256": "ae1ae12f817d7735477c6555107eece73854da0654da69077309ef9bff0b78bf",
+          "size": 40124908
+        },
+        {
+          "key": "runtime",
+          "platform": "linux-x64",
+          "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u514-b01/OpenJDK8U-jre_x64_linux_hotspot_8u514b01.tar.gz",
+          "sha256": "b3e38dc60261a548fe83d297bf6faf7880f1b84f7d48e5741f3c6f3c3021cd4d",
+          "size": 41870390
+        },
+        {
+          "key": "runtime",
+          "platform": "linux-arm64",
+          "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u512-b09/OpenJDK8U-jre_aarch64_linux_hotspot_8u512b09.tar.gz",
+          "sha256": "9b45f49bc6e54cf9170aebe0ee45f48a833222325cb3b2d6d21220eee4c5207b",
+          "size": 40830137
+        },
+        {
+          "key": "runtime",
+          "platform": "macos-x64",
+          "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u512-b09/OpenJDK8U-jre_x64_mac_hotspot_8u512b09.tar.gz",
+          "sha256": "16bb913d96dba341e688ef645d6f48f5b43af261c367caa49a30a3851e8a2806",
+          "size": 44383244
+        }
+      ]
+    },
+    {
+      "kind": "java",
+      "major": "16",
+      "vendorLabel": "Temurin 16.0.2+7",
+      "entry": {
+        "windows-x64": "bin/java.exe",
+        "linux-x64": "bin/java",
+        "linux-arm64": "bin/java",
+        "macos-x64": "Contents/Home/bin/java"
+      },
+      "stripSingleRoot": true,
+      "status": "PUBLISHED",
+      "artifacts": [
+        {
+          "key": "runtime",
+          "platform": "windows-x64",
+          "url": "https://github.com/adoptium/temurin16-binaries/releases/download/jdk-16.0.2%2B7/OpenJDK16U-jdk_x64_windows_hotspot_16.0.2_7.zip",
+          "sha256": "40191ffbafd8a6f9559352d8de31e8d22a56822fb41bbcf45f34e3fd3afa5f9e",
+          "size": 203448494
+        },
+        {
+          "key": "runtime",
+          "platform": "linux-x64",
+          "url": "https://github.com/adoptium/temurin16-binaries/releases/download/jdk-16.0.2%2B7/OpenJDK16U-jdk_x64_linux_hotspot_16.0.2_7.tar.gz",
+          "sha256": "323d6d7474a359a28eff7ddd0df8e65bd61554a8ed12ef42fd9365349e573c2c",
+          "size": 205463525
+        },
+        {
+          "key": "runtime",
+          "platform": "linux-arm64",
+          "url": "https://github.com/adoptium/temurin16-binaries/releases/download/jdk-16.0.2%2B7/OpenJDK16U-jdk_aarch64_linux_hotspot_16.0.2_7.tar.gz",
+          "sha256": "cb77d9d126f97898dfdc8b5fb694d1e0e5d93d13a0a6cb2aeda76f8635384340",
+          "size": 203084034
+        },
+        {
+          "key": "runtime",
+          "platform": "macos-x64",
+          "url": "https://github.com/adoptium/temurin16-binaries/releases/download/jdk-16.0.2%2B7/OpenJDK16U-jdk_x64_mac_hotspot_16.0.2_7.tar.gz",
+          "sha256": "27975d9e695cfbb93861540926f9f7bcac973a254ceecbee549706a99cbbdf95",
+          "size": 206621395
+        }
+      ]
+    },
+    {
+      "kind": "java",
+      "major": "17",
+      "vendorLabel": "Temurin 17.0.21.1+2",
+      "entry": {
+        "windows-x64": "bin/java.exe",
+        "linux-x64": "bin/java",
+        "linux-arm64": "bin/java",
+        "macos-x64": "Contents/Home/bin/java",
+        "macos-arm64": "Contents/Home/bin/java"
+      },
+      "stripSingleRoot": true,
+      "status": "PUBLISHED",
+      "artifacts": [
+        {
+          "key": "runtime",
+          "platform": "windows-x64",
+          "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jre_x64_windows_hotspot_17.0.21.1_2.zip",
+          "sha256": "739d8f2fd286dc2736d55cc8c9260980baefd275ad48cda242335bb0f08e0795",
+          "size": 43874958
+        },
+        {
+          "key": "runtime",
+          "platform": "linux-x64",
+          "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jre_x64_linux_hotspot_17.0.21.1_2.tar.gz",
+          "sha256": "5a092a0bc21de4c3d855480edd7945be9cfe157b38cdb84dac280511893bb009",
+          "size": 46737725
+        },
+        {
+          "key": "runtime",
+          "platform": "linux-arm64",
+          "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jre_aarch64_linux_hotspot_17.0.21.1_2.tar.gz",
+          "sha256": "ed968eb2cde06ba38c3d957956cab7faced9181aaeebed4904f89e2e6efa8d11",
+          "size": 46121315
+        },
+        {
+          "key": "runtime",
+          "platform": "macos-x64",
+          "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jre_x64_mac_hotspot_17.0.21.1_2.tar.gz",
+          "sha256": "5b92ba9954ca63470e896cb50acd17c94dc95d03208803617d04dc53ea2c845b",
+          "size": 37728126
+        },
+        {
+          "key": "runtime",
+          "platform": "macos-arm64",
+          "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jre_aarch64_mac_hotspot_17.0.21.1_2.tar.gz",
+          "sha256": "398046289ca1acef2d3800d74c55a31f08b2fee32a17ee7c1c4e4ad7489f8311",
+          "size": 42828495
+        }
+      ]
+    },
+    {
+      "kind": "java",
+      "major": "21",
+      "vendorLabel": "Temurin 21.0.13.1+2",
+      "entry": {
+        "windows-x64": "bin/java.exe",
+        "linux-x64": "bin/java",
+        "linux-arm64": "bin/java",
+        "macos-x64": "Contents/Home/bin/java",
+        "macos-arm64": "Contents/Home/bin/java"
+      },
+      "stripSingleRoot": true,
+      "status": "PUBLISHED",
+      "artifacts": [
+        {
+          "key": "runtime",
+          "platform": "windows-x64",
+          "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_windows_hotspot_21.0.13.1_2.zip",
+          "sha256": "e15ee1e54a5a3b38027a09cedfa87bc3348d7dd3ce50866dd3d9671d7fffc6c1",
+          "size": 49108427
+        },
+        {
+          "key": "runtime",
+          "platform": "linux-x64",
+          "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_linux_hotspot_21.0.13.1_2.tar.gz",
+          "sha256": "18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0",
+          "size": 52190567
+        },
+        {
+          "key": "runtime",
+          "platform": "linux-arm64",
+          "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_aarch64_linux_hotspot_21.0.13.1_2.tar.gz",
+          "sha256": "52bc58323d9266538a6361a3cf8365fc1186dd9510d7f33f623681c4aabb7e72",
+          "size": 51283573
+        },
+        {
+          "key": "runtime",
+          "platform": "macos-x64",
+          "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_mac_hotspot_21.0.13.1_2.tar.gz",
+          "sha256": "10cee6ba4cd83fd4613a3f0bb3ef9dddd68c68d5f3ccfcc7e456707c9e1eafe0",
+          "size": 41907486
+        },
+        {
+          "key": "runtime",
+          "platform": "macos-arm64",
+          "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_aarch64_mac_hotspot_21.0.13.1_2.tar.gz",
+          "sha256": "848feb1906c7de79de4f8391636042193fbd46eff86e26299506c4656f62c260",
+          "size": 47946379
+        }
+      ]
+    },
+    {
+      "kind": "java",
+      "major": "25",
+      "vendorLabel": "Temurin 25.0.5.1+2",
+      "entry": {
+        "windows-x64": "bin/java.exe",
+        "linux-x64": "bin/java",
+        "linux-arm64": "bin/java",
+        "macos-x64": "Contents/Home/bin/java",
+        "macos-arm64": "Contents/Home/bin/java"
+      },
+      "stripSingleRoot": true,
+      "status": "PUBLISHED",
+      "artifacts": [
+        {
+          "key": "runtime",
+          "platform": "windows-x64",
+          "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_windows_hotspot_25.0.5.1_2.zip",
+          "sha256": "3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25",
+          "size": 58599439
+        },
+        {
+          "key": "runtime",
+          "platform": "linux-x64",
+          "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_linux_hotspot_25.0.5.1_2.tar.gz",
+          "sha256": "2edef9e4f81ec5ee426d023336d4cfbd7b4644e99884e7a73a6a867b70b17acf",
+          "size": 61751939
+        },
+        {
+          "key": "runtime",
+          "platform": "linux-arm64",
+          "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_aarch64_linux_hotspot_25.0.5.1_2.tar.gz",
+          "sha256": "c6161dcfb365024fbfbcda265343d562d6f821c78dd8e7aeaeaf294893f6ff8b",
+          "size": 60526698
+        },
+        {
+          "key": "runtime",
+          "platform": "macos-x64",
+          "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_mac_hotspot_25.0.5.1_2.tar.gz",
+          "sha256": "fac7e81bba96b45cfc3381dbc8bbca6ffd129e3e30aed70493245b61dde7d639",
+          "size": 42215950
+        },
+        {
+          "key": "runtime",
+          "platform": "macos-arm64",
+          "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_aarch64_mac_hotspot_25.0.5.1_2.tar.gz",
+          "sha256": "70adbb3ce5cf924c8b60dd84272fdd5fba6d021014aa0c1f5cf66a198bd270c5",
+          "size": 56303568
+        }
+      ]
+    }
+  ],
+  "manifests": [
+    {
+      "app": "minecraft",
+      "artifacts": {
+        "serverJar": {
+          "description": "The dedicated server jar",
+          "platform": "any",
+          "redistributable": false,
+          "sides": [
+            "server"
+          ]
+        },
+        "versionJson": {
+          "description": "The version JSON Mojang publishes for this version",
+          "platform": "any",
+          "redistributable": false
+        }
+      },
+      "consents": [
+        {
+          "id": "eula",
+          "sides": [
+            "server"
+          ],
+          "text": "Running a Minecraft server requires accepting the Minecraft EULA.",
+          "url": "https://aka.ms/MinecraftEULA"
+        }
+      ],
+      "deployPatches": [
+        {
+          "ensure": {
+            "profiles": {},
+            "version": 3
+          },
+          "path": "launcher_profiles.json",
+          "pointer": "/profiles/tmc-{sandboxId}",
+          "value": {
+            "gameDir": "{targetDir}",
+            "icon": "Furnace",
+            "lastVersionId": "{launchVersionId}",
+            "name": "TMC: {sandboxName}",
+            "type": "custom"
+          },
+          "when": {
+            "side": "client"
+          }
+        }
+      ],
+      "downloadHosts": [
+        "piston-meta.mojang.com",
+        "piston-data.mojang.com"
+      ],
+      "id": "minecraft/version",
+      "kind": "version",
+      "launch": {
+        "vars": [
+          "launchVersionId"
+        ]
+      },
+      "requirements": {
+        "runtimes": [
+          {
+            "for": "launch",
+            "kind": "java",
+            "major": "{var.javaMajor}"
+          }
+        ]
+      },
+      "revision": 1,
+      "schemaVersion": 1,
+      "steps": [
+        {
+          "action": "download",
+          "artifact": "versionJson",
+          "to": {
+            "path": "files/versions/{gameVersion}/{gameVersion}.json",
+            "root": "layer"
+          },
+          "when": {
+            "side": "client"
+          }
+        },
+        {
+          "action": "download",
+          "artifact": "serverJar",
+          "to": {
+            "path": "files/server.jar",
+            "root": "layer"
+          },
+          "when": {
+            "side": "server"
+          }
+        },
+        {
+          "action": "writeText",
+          "content": "eula=true\n",
+          "path": {
+            "path": "files/eula.txt",
+            "root": "layer"
+          },
+          "when": {
+            "consent": "eula",
+            "side": "server"
+          }
+        }
+      ],
+      "title": "Minecraft",
+      "vars": {
+        "launchVersionId": "{gameVersion}"
+      }
+    },
+    {
+      "app": "minecraft",
+      "artifacts": {
+        "installer": {
+          "description": "The Forge installer",
+          "platform": "any",
+          "urlTemplate": "https://maven.minecraftforge.net/net/minecraftforge/forge/{gameVersion}-{loaderVersion}/forge-{gameVersion}-{loaderVersion}-installer.jar"
+        }
+      },
+      "downloadHosts": [
+        "maven.minecraftforge.net"
+      ],
+      "id": "minecraft/loader/forge",
+      "kind": "loader",
+      "launch": {
+        "vars": [
+          "launchVersionId"
+        ]
+      },
+      "loader": "forge",
+      "requirements": {
+        "minGameVersion": "1.13",
+        "runtimes": [
+          {
+            "for": "install",
+            "kind": "java",
+            "major": "{var.javaMajor}"
+          }
+        ],
+        "x-tmc-placeholder": "legacy Forge before 1.13 uses another installer layout; the importer only creates builds for 1.13 and later"
+      },
+      "requires": [
+        "minecraft/version"
+      ],
+      "revision": 1,
+      "schemaVersion": 1,
+      "steps": [
+        {
+          "action": "download",
+          "artifact": "installer",
+          "to": {
+            "path": "forge-{gameVersion}-{loaderVersion}-installer.jar",
+            "root": "downloads"
+          }
+        },
+        {
+          "action": "writeText",
+          "content": "{\"profiles\":{}}",
+          "ifMissing": true,
+          "path": {
+            "path": "files/launcher_profiles.json",
+            "root": "layer"
+          },
+          "when": {
+            "side": "client"
+          }
+        },
+        {
+          "action": "runInstaller",
+          "args": [
+            "-jar",
+            "{artifact.installer}",
+            "--installClient",
+            "{layerFiles}"
+          ],
+          "cwd": "{layerWork}",
+          "expectFiles": [
+            {
+              "path": "files/versions/{launchVersionId}/{launchVersionId}.json",
+              "root": "layer"
+            }
+          ],
+          "network": true,
+          "program": "{runtime.java}",
+          "timeoutSecs": 900,
+          "when": {
+            "side": "client"
+          }
+        },
+        {
+          "action": "remove",
+          "path": {
+            "path": "files/launcher_profiles.json",
+            "root": "layer"
+          },
+          "when": {
+            "side": "client"
+          }
+        },
+        {
+          "action": "runInstaller",
+          "args": [
+            "-jar",
+            "{artifact.installer}",
+            "--installServer",
+            "{layerFiles}"
+          ],
+          "cwd": "{layerWork}",
+          "expectFiles": [
+            {
+              "path": "files/run.sh",
+              "root": "layer"
+            }
+          ],
+          "network": true,
+          "program": "{runtime.java}",
+          "timeoutSecs": 1800,
+          "when": {
+            "side": "server"
+          },
+          "x-tmc-placeholder": "verify expectFiles across 1.17-1.21 server installs; older ones write a forge-*.jar instead of run.sh"
+        }
+      ],
+      "title": "Forge",
+      "vars": {
+        "launchVersionId": "{gameVersion}-forge-{loaderVersion}"
+      }
+    },
+    {
+      "app": "minecraft",
+      "artifacts": {
+        "installer": {
+          "description": "The NeoForge installer",
+          "platform": "any",
+          "urlTemplate": "https://maven.neoforged.net/releases/net/neoforged/neoforge/{loaderVersion}/neoforge-{loaderVersion}-installer.jar"
+        }
+      },
+      "downloadHosts": [
+        "maven.neoforged.net"
+      ],
+      "id": "minecraft/loader/neoforge",
+      "kind": "loader",
+      "launch": {
+        "vars": [
+          "launchVersionId"
+        ]
+      },
+      "loader": "neoforge",
+      "requirements": {
+        "runtimes": [
+          {
+            "for": "install",
+            "kind": "java",
+            "major": "{var.javaMajor}"
+          }
+        ]
+      },
+      "requires": [
+        "minecraft/version"
+      ],
+      "revision": 1,
+      "schemaVersion": 1,
+      "steps": [
+        {
+          "action": "download",
+          "artifact": "installer",
+          "to": {
+            "path": "neoforge-{loaderVersion}-installer.jar",
+            "root": "downloads"
+          }
+        },
+        {
+          "action": "writeText",
+          "content": "{\"profiles\":{}}",
+          "ifMissing": true,
+          "path": {
+            "path": "files/launcher_profiles.json",
+            "root": "layer"
+          },
+          "when": {
+            "side": "client"
+          }
+        },
+        {
+          "action": "runInstaller",
+          "args": [
+            "-jar",
+            "{artifact.installer}",
+            "--installClient",
+            "{layerFiles}"
+          ],
+          "cwd": "{layerWork}",
+          "expectFiles": [
+            {
+              "path": "files/versions/{launchVersionId}/{launchVersionId}.json",
+              "root": "layer"
+            }
+          ],
+          "network": true,
+          "program": "{runtime.java}",
+          "timeoutSecs": 900,
+          "when": {
+            "side": "client"
+          },
+          "x-tmc-placeholder": "confirm the flag names with 'java -jar <installer> --help' for the 20.4, 21.1 and 21.4 lines"
+        },
+        {
+          "action": "remove",
+          "path": {
+            "path": "files/launcher_profiles.json",
+            "root": "layer"
+          },
+          "when": {
+            "side": "client"
+          }
+        },
+        {
+          "action": "runInstaller",
+          "args": [
+            "-jar",
+            "{artifact.installer}",
+            "--installServer",
+            "{layerFiles}"
+          ],
+          "cwd": "{layerWork}",
+          "expectFiles": [
+            {
+              "path": "files/run.sh",
+              "root": "layer"
+            }
+          ],
+          "network": true,
+          "program": "{runtime.java}",
+          "timeoutSecs": 1800,
+          "when": {
+            "side": "server"
+          },
+          "x-tmc-placeholder": "confirm the flag names with 'java -jar <installer> --help' for the 20.4, 21.1 and 21.4 lines"
+        }
+      ],
+      "title": "NeoForge",
+      "vars": {
+        "launchVersionId": "neoforge-{loaderVersion}"
+      },
+      "x-tmc-placeholder": "builds are created only for net/neoforged/neoforge; the 1.20.1 artefacts live at net/neoforged/forge under another URL, which this template does not cover"
+    },
+    {
+      "app": "minecraft",
+      "artifacts": {
+        "profileJson": {
+          "description": "Launcher profile JSON, mirrored by the importer",
+          "platform": "any",
+          "sides": [
+            "client"
+          ],
+          "sourceTemplate": "https://meta.fabricmc.net/v2/versions/loader/{gameVersion}/{loaderVersion}/profile/json"
+        },
+        "serverLauncher": {
+          "description": "Fabric server launcher jar, mirrored by the importer",
+          "platform": "any",
+          "sides": [
+            "server"
+          ],
+          "sourceTemplate": "https://meta.fabricmc.net/v2/versions/loader/{gameVersion}/{loaderVersion}/{var.installerVersion}/server/jar"
+        }
+      },
+      "downloadHosts": [],
+      "id": "minecraft/loader/fabric",
+      "kind": "loader",
+      "launch": {
+        "vars": [
+          "launchVersionId",
+          "serverJar"
+        ]
+      },
+      "loader": "fabric",
+      "requires": [
+        "minecraft/version"
+      ],
+      "revision": 1,
+      "schemaVersion": 1,
+      "steps": [
+        {
+          "action": "download",
+          "artifact": "profileJson",
+          "to": {
+            "path": "files/versions/{launchVersionId}/{launchVersionId}.json",
+            "root": "layer"
+          },
+          "when": {
+            "side": "client"
+          }
+        },
+        {
+          "action": "download",
+          "artifact": "serverLauncher",
+          "to": {
+            "path": "files/fabric-server-launch.jar",
+            "root": "layer"
+          },
+          "when": {
+            "side": "server"
+          }
+        }
+      ],
+      "title": "Fabric",
+      "vars": {
+        "launchVersionId": "fabric-loader-{loaderVersion}-{gameVersion}",
+        "serverJar": "fabric-server-launch.jar"
+      }
+    },
+    {
+      "app": "minecraft",
+      "artifacts": {
+        "profileJson": {
+          "description": "Launcher profile JSON, mirrored by the importer",
+          "platform": "any",
+          "sides": [
+            "client"
+          ],
+          "sourceTemplate": "https://meta.quiltmc.org/v3/versions/loader/{gameVersion}/{loaderVersion}/profile/json"
+        }
+      },
+      "downloadHosts": [],
+      "id": "minecraft/loader/quilt",
+      "kind": "loader",
+      "launch": {
+        "vars": [
+          "launchVersionId"
+        ]
+      },
+      "loader": "quilt",
+      "requires": [
+        "minecraft/version"
+      ],
+      "revision": 1,
+      "schemaVersion": 1,
+      "steps": [
+        {
+          "action": "download",
+          "artifact": "profileJson",
+          "to": {
+            "path": "files/versions/{launchVersionId}/{launchVersionId}.json",
+            "root": "layer"
+          },
+          "when": {
+            "side": "client"
+          }
+        }
+      ],
+      "title": "Quilt",
+      "vars": {
+        "launchVersionId": "quilt-loader-{loaderVersion}-{gameVersion}"
+      },
+      "x-tmc-placeholder": "Quilt servers are installed by quilt-installer 'install server'; needs an exec step and a signed template"
+    }
+  ],
+  "signatures": {
+    "forge": {
+      "alg": "ed25519",
+      "keyId": "tmc-exec-test",
+      "signature": "Z+bvk0MRI+NwCGaSaFvXPKog+X9yZfyKXRZm6SuvarGc2zPIiIQi/O+0h3oRopEKIqCQYD11Mllzhw78wT3QDg==",
+      "x-tmc-placeholder": "signed with the test key tmc-exec-test; the owner re-signs with the real exec key before release"
+    },
+    "neoforge": {
+      "alg": "ed25519",
+      "keyId": "tmc-exec-test",
+      "signature": "cpA5XI+JYC59CgRiyYBNZHDs/7qTgqMgfpdxxXyE+0br0vpgM62quSqqOeX639qMz/GqwXb1m6/JgR5uSiqYAA==",
+      "x-tmc-placeholder": "signed with the test key tmc-exec-test; the owner re-signs with the real exec key before release"
+    }
+  },
+  "sync": {
+    "stableMode": "latest-patch-per-minor",
+    "stableWindow": 0,
+    "experimentalWindow": 0,
+    "loaderVersionWindow": 10
+  }
+}
