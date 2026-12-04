@@ -1025,7 +1025,11 @@ mod tests {
             query(addr, t, false).await.expect("repeat");
         }
 
-        assert_eq!(count.load(Ordering::SeqCst), 7, "one datagram each afterwards");
+        assert_eq!(
+            count.load(Ordering::SeqCst),
+            7,
+            "one datagram each afterwards"
+        );
     }
 
     #[tokio::test]
@@ -1057,6 +1061,9 @@ mod tests {
 
         let slot = slot_for(addr);
 
-        assert!(slot.lock().await.is_none(), "socket dropped after the failures");
+        assert!(
+            slot.lock().await.is_none(),
+            "socket dropped after the failures"
+        );
     }
 }
