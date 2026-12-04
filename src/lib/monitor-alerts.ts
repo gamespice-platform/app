@@ -208,6 +208,14 @@ type RuleState = {
 /** Mutable memory of an engine run: the last snapshot and per-rule timers. */
 export type EngineState = {
     prev: Snapshot | null
+    /**
+     * The last probe that was answered, and the last map it named. Edge rules
+     * that compare "before" and "after" (map, join, leave) diff against these,
+     * NOT against `prev`: a map change is normally a timeout, so `prev` is
+     * exactly the probe that has no map and no roster.
+     */
+    lastUp: Snapshot | null
+    lastMap: string | null
     rules: Map<string, RuleState>
     /** Recent rtts, for the rolling average. */
     rtts: { at: number; rtt: number }[]
@@ -216,7 +224,7 @@ export type EngineState = {
 }
 
 export function newEngine(): EngineState {
-    return { prev: null, rules: new Map(), rtts: [], downSince: null }
+    return { prev: null, lastUp: null, lastMap: null, rules: new Map(), rtts: [], downSince: null }
 }
 
 const fmtSecs = (s: number) => (s >= 90 ? `${Math.round(s / 60)} min` : `${Math.round(s)}s`)
@@ -279,8 +287,15 @@ export function evaluate(
     snap: Snapshot
 ): AlertEvent[] {
     const prev = state.prev
+    const base = state.lastUp
+    const baseMap = state.lastMap
 
     state.prev = snap
+
+    if (snap.reach === 'online') {
+        state.lastUp = snap
+        if (snap.map) state.lastMap = snap.map
+    }
 
     if (snap.reach === 'online' && snap.rtt !== null)
         state.rtts.push({ at: snap.at, rtt: snap.rtt })
@@ -318,7 +333,7 @@ export function evaluate(
 
         state.rules.set(rule.id, st)
 
-        const hit = detect(rule, prev, snap, st, state, wasDown)
+        const hit = detect(rule, prev, base, baseMap, snap, st, state, wasDown)
 
         if (!hit) continue
 
@@ -360,6 +375,8 @@ function level(rule: Rule, st: RuleState, holds: boolean, now: number): boolean 
 function detect(
     rule: Rule,
     prev: Snapshot,
+    base: Snapshot | null,
+    baseMap: string | null,
     snap: Snapshot,
     st: RuleState,
     state: EngineState,
@@ -369,18 +386,18 @@ function detect(
 
     switch (rule.kind) {
         case 'join': {
-            if (!online || prev.reach !== 'online') return null
+            if (!online || !base) return null
 
-            if (snap.names && prev.names) {
-                const joined = diffNames(prev.names, snap.names)
+            if (snap.names && base.names) {
+                const joined = diffNames(base.names, snap.names)
 
                 if (joined.length === 0) return null
 
                 return { title: 'Player joined', body: `${names(joined)} joined.` }
             }
 
-            if (snap.players !== null && prev.players !== null && snap.players > prev.players) {
-                const n = snap.players - prev.players
+            if (snap.players !== null && base.players !== null && snap.players > base.players) {
+                const n = snap.players - base.players
 
                 return { title: 'Player joined', body: `${n} ${n === 1 ? 'player' : 'players'} joined (${snap.players} now).` }
             }
@@ -389,18 +406,18 @@ function detect(
         }
 
         case 'leave': {
-            if (!online || prev.reach !== 'online') return null
+            if (!online || !base) return null
 
-            if (snap.names && prev.names) {
-                const left = diffNames(snap.names, prev.names)
+            if (snap.names && base.names) {
+                const left = diffNames(snap.names, base.names)
 
                 if (left.length === 0) return null
 
                 return { title: 'Player left', body: `${names(left)} left.` }
             }
 
-            if (snap.players !== null && prev.players !== null && snap.players < prev.players) {
-                const n = prev.players - snap.players
+            if (snap.players !== null && base.players !== null && snap.players < base.players) {
+                const n = base.players - snap.players
 
                 return { title: 'Player left', body: `${n} ${n === 1 ? 'player' : 'players'} left (${snap.players} now).` }
             }
@@ -409,9 +426,9 @@ function detect(
         }
 
         case 'map': {
-            if (!online || !snap.map || !prev.map || snap.map === prev.map) return null
+            if (!online || !snap.map || !baseMap || snap.map === baseMap) return null
 
-            return { title: 'Map changed', body: `${prev.map} to ${snap.map}.` }
+            return { title: 'Map changed', body: `${baseMap} to ${snap.map}.` }
         }
 
         case 'online': {

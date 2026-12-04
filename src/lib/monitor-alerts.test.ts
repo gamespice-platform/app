@@ -97,6 +97,28 @@ describe('map change', () => {
         expect(out[2]![0]!.body).toBe('dm1 to dm2.')
         expect(out[3]).toEqual([])
     })
+
+    it('still fires when the change is separated by timeouts, as a real map load is', () => {
+        const gap = { reach: 'timeout' as const, rtt: null, players: null, map: null, names: null }
+        const out = run(setup('map'), [
+            snap(0),
+            snap(1, gap),
+            snap(2, gap),
+            snap(3, { map: 'dm2' }),
+            snap(4, { map: 'dm2' }),
+            snap(5, gap),
+            snap(6, { map: 'dm2' }),
+        ])
+
+        expect(out.map((e) => e.length)).toEqual([0, 0, 0, 1, 0, 0, 0])
+        expect(out[3]![0]!.body).toBe('dm1 to dm2.')
+    })
+
+    it('does not fire for a map seen before a timeout that comes back unchanged', () => {
+        const gap = { reach: 'timeout' as const, rtt: null, players: null, map: null, names: null }
+
+        expect(run(setup('map'), [snap(0), snap(1, gap), snap(2)]).flat()).toEqual([])
+    })
 })
 
 describe('online and offline', () => {
