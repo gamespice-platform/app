@@ -16,8 +16,12 @@
 //! [`query`] — and both are bounded: one challenge retry, never a loop, and a
 //! fixed fragment cap plus the caller's deadline.
 
+use std::collections::HashMap;
 use std::net::SocketAddr;
-use std::time::Duration;
+use std::sync::{Arc, LazyLock, Mutex as StdMutex};
+use std::time::{Duration, Instant};
+
+use tokio::sync::Mutex;
 
 use crate::error::{AppError, AppResult};
 use crate::net::query::{PlayerEntry, QueryProtocol, ServerQueryResult};
@@ -58,13 +62,79 @@ const MAX_DECOMPRESSED: usize = 1024 * 1024;
 /// and it bounds what a lying server can make the UI render.
 const MAX_PLAYERS: usize = 256;
 
+/// Consecutive failed probes after which a server's socket is thrown away and
+/// the next probe starts from a new source port with no cached challenges.
+const RESET_AFTER_FAILURES: u8 = 3;
+
+/// A socket idle this long is forgotten. Longer than any sane probe interval.
+const IDLE_EVICT: Duration = Duration::from_secs(120);
+
+/// Hard ceiling on remembered servers; a browser scrolling past hundreds of
+/// rows must not hold hundreds of sockets open.
+const MAX_CONNS: usize = 256;
+
+/// One server's long-lived conversation.
+///
+/// Why this is kept instead of opened per probe: a probe used to be a fresh
+/// socket, an `A2S_INFO`, a `0x41` challenge and a challenged retry — two
+/// datagrams a second per monitored server, from a new source port every time.
+/// Source servers rate-limit queries per source IP (`sv_max_queries_sec`,
+/// averaged over a window), and once over the limit they drop everything
+/// silently, which presents as a server that "times out every couple of
+/// seconds" until the traffic stops. Reusing the socket and the challenge
+/// makes a steady-state probe ONE datagram, and a stale challenge costs a
+/// single extra round trip because the server simply issues a new one.
+struct Conn {
+    session: UdpSession,
+    info_challenge: Option<[u8; 4]>,
+    player_challenge: Option<[u8; 4]>,
+    failures: u8,
+}
+
+type Slot = Arc<Mutex<Option<Conn>>>;
+
+static CONNS: LazyLock<StdMutex<HashMap<SocketAddr, (Slot, Instant)>>> =
+    LazyLock::new(|| StdMutex::new(HashMap::new()));
+
+/// The slot for `addr`, evicting idle and surplus entries first.
+fn slot_for(addr: SocketAddr) -> Slot {
+    let mut map = CONNS.lock().unwrap_or_else(|e| e.into_inner());
+    let now = Instant::now();
+
+    // Only entries nobody is mid-probe on (strong_count == 1) may be evicted.
+    map.retain(|_, (slot, touched)| {
+        Arc::strong_count(slot) > 1 || now.duration_since(*touched) < IDLE_EVICT
+    });
+
+    if map.len() >= MAX_CONNS && !map.contains_key(&addr) {
+        let oldest = map
+            .iter()
+            .filter(|(_, (slot, _))| Arc::strong_count(slot) == 1)
+            .min_by_key(|(_, (_, touched))| *touched)
+            .map(|(k, _)| *k);
+
+        if let Some(k) = oldest {
+            map.remove(&k);
+        }
+    }
+
+    let entry = map
+        .entry(addr)
+        .or_insert_with(|| (Arc::new(Mutex::new(None)), now));
+
+    entry.1 = now;
+
+    Arc::clone(&entry.0)
+}
+
 pub async fn query(
     addr: SocketAddr,
     timeout: Duration,
     want_players: bool,
 ) -> AppResult<ServerQueryResult> {
     /*
-     * ONE socket for the whole conversation.
+     * ONE socket for the whole conversation, and for every later probe of the
+     * same server.
      *
      * Valve issues its challenge against the querying address AND port, so a
      * challenged retry sent from a fresh ephemeral port is ignored by several
@@ -72,18 +142,66 @@ pub async fn query(
      * as anything diagnosable. Reusing the session is also what makes a split
      * reply readable at all: the continuation datagrams arrive unprompted on
      * the socket that asked.
+     *
+     * The slot's lock serialises probes of one server, so two windows watching
+     * the same box share the socket instead of doubling the datagram rate.
      */
-    let session = UdpSession::connect(addr).await?;
+    let slot = slot_for(addr);
+    let mut guard = slot.lock().await;
 
-    let (info_bytes, rtt) =
-        request_with_challenge(&session, timeout, A2S_INFO_PAYLOAD, HEADER_INFO).await?;
+    if guard.is_none() {
+        *guard = Some(Conn {
+            session: UdpSession::connect(addr).await?,
+            info_challenge: None,
+            player_challenge: None,
+            failures: 0,
+        });
+    }
+
+    let conn = guard.as_mut().expect("just filled");
+
+    // A reply that arrived after an earlier probe gave up would otherwise be
+    // read as the answer to this one.
+    conn.session.drain();
+
+    let outcome = probe(conn, addr, timeout, want_players).await;
+
+    match &outcome {
+        Ok(_) => conn.failures = 0,
+        Err(_) => {
+            conn.failures = conn.failures.saturating_add(1);
+
+            if conn.failures >= RESET_AFTER_FAILURES {
+                *guard = None;
+            }
+        }
+    }
+
+    outcome
+}
+
+async fn probe(
+    conn: &mut Conn,
+    addr: SocketAddr,
+    timeout: Duration,
+    want_players: bool,
+) -> AppResult<ServerQueryResult> {
+    let (info_bytes, rtt) = request_with_challenge(
+        &conn.session,
+        timeout,
+        A2S_INFO_PAYLOAD,
+        HEADER_INFO,
+        &mut conn.info_challenge,
+    )
+    .await?;
 
     let mut result = parse_info(&info_bytes, addr.port(), rtt)?;
 
     if want_players {
         // A failed roster must not fail the whole query — plenty of servers
         // answer A2S_INFO and refuse A2S_PLAYER.
-        if let Ok(players) = fetch_players(&session, timeout).await {
+        if let Ok(players) = fetch_players(&conn.session, timeout, &mut conn.player_challenge).await
+        {
             result.player_list = players;
         }
     }
@@ -91,14 +209,38 @@ pub async fn query(
     Ok(result)
 }
 
-/// Send, and re-send once if the server answers with a challenge.
+/// The request to send, carrying `challenge` when one is already known.
+fn with_challenge(payload: &[u8], header: u8, challenge: Option<&[u8; 4]>) -> Vec<u8> {
+    let Some(c) = challenge else {
+        return payload.to_vec();
+    };
+
+    let mut out = Vec::with_capacity(payload.len() + 4);
+
+    if header == HEADER_INFO {
+        // A2S_INFO carries the challenge after the payload string.
+        out.extend_from_slice(payload);
+    } else {
+        // A2S_PLAYER replaces its placeholder challenge entirely.
+        out.extend_from_slice(&[0xFF, 0xFF, 0xFF, 0xFF, header]);
+    }
+
+    out.extend_from_slice(c);
+
+    out
+}
+
+/// Send (with the cached challenge, if any), and re-send once if the server
+/// answers with a fresh one. The fresh challenge is written back to `cached`.
 async fn request_with_challenge(
     session: &UdpSession,
     timeout: Duration,
     payload: &[u8],
     header: u8,
+    cached: &mut Option<[u8; 4]>,
 ) -> AppResult<(Vec<u8>, u32)> {
-    let (first, rtt) = session.exchange(payload, timeout).await?;
+    let request = with_challenge(payload, header, cached.as_ref());
+    let (first, rtt) = session.exchange(&request, timeout).await?;
 
     let Some(kind) = reply_kind(&first)? else {
         return Ok((first, rtt));
@@ -108,24 +250,19 @@ async fn request_with_challenge(
         return Ok((first, rtt));
     }
 
-    // `0x41` + four challenge bytes. Append them and ask once more.
+    // `0x41` + four challenge bytes. Remember them and ask once more.
     let mut r = Reader::new(&first);
     r.skip(4)?; // -1 single-packet header
     r.skip(1)?; // 'A'
 
-    let challenge = r.bytes(4)?;
+    let challenge: [u8; 4] = r
+        .bytes(4)?
+        .try_into()
+        .map_err(|_| AppError::invalid("Truncated A2S challenge."))?;
 
-    let mut retry = Vec::with_capacity(payload.len() + 4);
+    *cached = Some(challenge);
 
-    if header == HEADER_INFO {
-        // A2S_INFO carries the challenge after the payload string.
-        retry.extend_from_slice(payload);
-        retry.extend_from_slice(challenge);
-    } else {
-        // A2S_PLAYER replaces its placeholder challenge entirely.
-        retry.extend_from_slice(&[0xFF, 0xFF, 0xFF, 0xFF, header]);
-        retry.extend_from_slice(challenge);
-    }
+    let retry = with_challenge(payload, header, Some(&challenge));
 
     // ONE retry. A server that answers a challenged request with another
     // challenge is either broken or trying to keep us talking.
@@ -134,7 +271,6 @@ async fn request_with_challenge(
     Ok((second, rtt.max(rtt2)))
 }
 
-/// The reply's type byte, or `None` when it is a split reply we must reassemble.
 fn reply_kind(buf: &[u8]) -> AppResult<Option<u8>> {
     let mut r = Reader::new(buf);
 
@@ -230,7 +366,11 @@ fn parse_info(buf: &[u8], port: u16, rtt: u32) -> AppResult<ServerQueryResult> {
     Ok(out)
 }
 
-async fn fetch_players(session: &UdpSession, timeout: Duration) -> AppResult<Vec<PlayerEntry>> {
+async fn fetch_players(
+    session: &UdpSession,
+    timeout: Duration,
+    cached: &mut Option<[u8; 4]>,
+) -> AppResult<Vec<PlayerEntry>> {
     // The placeholder challenge; the server answers 0x41 with the real one.
     let payload = [
         0xFF,
@@ -244,7 +384,8 @@ async fn fetch_players(session: &UdpSession, timeout: Duration) -> AppResult<Vec
         0xFF,
     ];
 
-    let (bytes, _) = request_with_challenge(session, timeout, &payload, HEADER_PLAYER).await?;
+    let (bytes, _) =
+        request_with_challenge(session, timeout, &payload, HEADER_PLAYER, cached).await?;
 
     let assembled = if reply_kind(&bytes)?.is_none() {
         reassemble(session, timeout, bytes).await?
@@ -826,5 +967,96 @@ mod tests {
             reply_kind(&[0xFE, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0, 2]).expect("ok"),
             None
         );
+    }
+
+    /// A fake challenging server: counts datagrams, answers a bare INFO with a
+    /// challenge and a challenged INFO with the reply, and can be told to
+    /// rotate its challenge after N datagrams.
+    async fn fake_server(rotate_after: usize) -> (SocketAddr, Arc<std::sync::atomic::AtomicUsize>) {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let sock = tokio::net::UdpSocket::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let addr = sock.local_addr().expect("addr");
+        let count = Arc::new(AtomicUsize::new(0));
+        let seen = Arc::clone(&count);
+
+        tokio::spawn(async move {
+            let mut buf = [0u8; 1500];
+
+            loop {
+                let Ok((n, from)) = sock.recv_from(&mut buf).await else {
+                    return;
+                };
+                let nth = seen.fetch_add(1, Ordering::SeqCst) + 1;
+                let current: [u8; 4] = if rotate_after > 0 && nth > rotate_after {
+                    [9, 9, 9, 9]
+                } else {
+                    [1, 2, 3, 4]
+                };
+
+                let reply = if n > A2S_INFO_PAYLOAD.len() && buf[..n].ends_with(&current) {
+                    info_reply()
+                } else {
+                    let mut c = vec![0xFF, 0xFF, 0xFF, 0xFF, REPLY_CHALLENGE];
+                    c.extend_from_slice(&current);
+                    c
+                };
+
+                let _ = sock.send_to(&reply, from).await;
+            }
+        });
+
+        (addr, count)
+    }
+
+    #[tokio::test]
+    async fn a_repeat_probe_is_one_datagram_not_two() {
+        use std::sync::atomic::Ordering;
+
+        let (addr, count) = fake_server(0).await;
+        let t = Duration::from_millis(500);
+
+        query(addr, t, false).await.expect("first");
+        assert_eq!(count.load(Ordering::SeqCst), 2, "challenge + retry");
+
+        for _ in 0..5 {
+            query(addr, t, false).await.expect("repeat");
+        }
+
+        assert_eq!(count.load(Ordering::SeqCst), 7, "one datagram each afterwards");
+    }
+
+    #[tokio::test]
+    async fn a_rotated_challenge_costs_one_extra_round_trip_then_recovers() {
+        use std::sync::atomic::Ordering;
+
+        let (addr, count) = fake_server(3).await;
+        let t = Duration::from_millis(500);
+
+        query(addr, t, false).await.expect("first"); // datagrams 1, 2
+        query(addr, t, false).await.expect("cached"); // 3: still accepted
+        query(addr, t, false).await.expect("rotated"); // 4 rejected, 5 accepted
+        query(addr, t, false).await.expect("recovered"); // 6
+
+        assert_eq!(count.load(Ordering::SeqCst), 6);
+    }
+
+    #[tokio::test]
+    async fn a_dead_server_gets_a_fresh_socket_after_repeated_failures() {
+        let silent = tokio::net::UdpSocket::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let addr = silent.local_addr().expect("addr");
+        let t = Duration::from_millis(100);
+
+        for _ in 0..RESET_AFTER_FAILURES {
+            assert!(query(addr, t, false).await.is_err());
+        }
+
+        let slot = slot_for(addr);
+
+        assert!(slot.lock().await.is_none(), "socket dropped after the failures");
     }
 }

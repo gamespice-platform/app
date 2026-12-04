@@ -90,6 +90,14 @@ impl UdpSession {
         Ok((buf, elapsed_ms(started)))
     }
 
+    /// Discard datagrams already waiting on the socket — late replies to a probe
+    /// that gave up — so they cannot be mistaken for the next probe's answer.
+    pub fn drain(&self) {
+        let mut buf = [0u8; 2048];
+
+        while self.socket.try_recv(&mut buf).is_ok() {}
+    }
+
     /// Read another datagram the server sent unprompted — the continuation of a
     /// split reply. Bounded by the caller's deadline.
     pub async fn recv_more(&self, timeout: Duration) -> AppResult<Vec<u8>> {
