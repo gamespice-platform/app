@@ -599,3 +599,13 @@ throughout are their respective owners'; they appear here to say which game a
 rule is for and which manager a folder layout belongs to, and nothing in this
 repository is a derivative work of any of them, see
 [`docs/prior-art.md`](docs/prior-art.md).
+
+## Status: work in progress
+
+GameSpice is large and still a big work in progress, in active development. A lot of it works, but it is not ready for general use yet. APIs, addon versions and layouts can change, so expect rough edges and breaking changes. No dates are promised.
+
+It is also a very large codebase: 94 public repositories in this organisation, many addons and many games built on them, and about 117,000 lines of code in this repo. That size is a big part of why things take time to finish and polish.
+
+- Works today: The **official** GameSpice App (Powered by TMC), the desktop home for GameSpice games and the Modding Community: Play, Library, Discover and Servers in one app, built with Tauri 2, Rust and React.
+- Not ready: the API is still moving; the latest tag is `v0.5.28` and any tag can still bring breaking changes.
+- Problems and plans: [issue tracker](https://github.com/gamespice-platform/app/issues).
