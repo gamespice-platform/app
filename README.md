@@ -14,7 +14,7 @@ Shot from the running app in its dark theme, with a demo account on the dev site
 | ![The server monitor on its Notifications tab, with alert rules and recent alerts](docs/screenshots/server-alerts.webp)<br>Server alerts: rules per server, with desktop notifications | ![The Favourites tab of the server browser](docs/screenshots/favourites.webp)<br>Favourite servers: saved to your account or this device |
 | ![The Stores page with four download folders](docs/screenshots/stores.webp)<br>Stores: named download folders, permanent or temporary | ![The Library with its tabs and game cards](docs/screenshots/library.webp)<br>Library: managed, unmanaged and GameSpice games |
 
-## What It Does
+## What it does
 ### Mod Management
 - **One-click Install**: Simply click to install or uninstall mods that support installing via the app. The list of [supported games](#supported-games) are at the bottom of this page.
 - **Sandboxes**: Named mod profiles per game, with their own load order and their own deployment method.
@@ -64,7 +64,7 @@ This application was built initially with **Claude Code** and will continue to b
 
 I intend on reviewing code, testing, and editing documentation regularly. If you're interested in helping out, please let me know!
 
-## Installing
+## Install / Getting started
 ### Linux
 One line, no root, no package manager, just `curl` and `sh`:
 
@@ -592,6 +592,15 @@ Found something? **Please do not open a public issue**,
 [`SECURITY.md`](SECURITY.md) has the private reporting route, the threat model
 the app is built around, and the list of things that look like holes and are
 deliberate (RCON reaching private addresses is the usual one).
+
+## Documentation
+
+- [`docs/README.md`](docs/README.md): the index of the docs, one subject per file.
+- [`docs/architecture.md`](docs/architecture.md): architecture.
+- [`docs/development.md`](docs/development.md): development.
+- [`docs/plugins.md`](docs/plugins.md): plugins.
+- [`docs/api.md`](docs/api.md): the app API.
+- [`docs/BUILDING.md`](docs/BUILDING.md): building.
 
 ## Status
 
