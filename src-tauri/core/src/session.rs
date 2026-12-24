@@ -52,7 +52,7 @@
 //! bound is "how many games can this machine run at once".
 
 use std::collections::BTreeMap;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -594,14 +594,23 @@ fn tail_file(path: &Path, lines: usize) -> AppResult<String> {
 
     let mut kept: std::collections::VecDeque<String> = std::collections::VecDeque::new();
 
-    for line in BufReader::new(file).lines() {
-        let Ok(line) = line else { break };
+    let mut reader = BufReader::new(file);
+    let mut raw = Vec::new();
+
+    loop {
+        raw.clear();
+
+        match reader.read_until(b'\n', &mut raw) {
+            Ok(0) | Err(_) => break,
+            Ok(_) => {}
+        }
 
         if kept.len() >= lines {
             kept.pop_front();
         }
 
-        kept.push_back(line);
+        // Games write whatever code page they like; one odd byte must not end the log.
+        kept.push_back(String::from_utf8_lossy(&raw).trim_end().to_string());
     }
 
     Ok(kept.into_iter().collect::<Vec<_>>().join("\n"))
@@ -642,31 +651,38 @@ struct Capture {
     stopped: bool,
 }
 
-fn pump<R: std::io::Read>(reader: BufReader<R>, sink: Arc<Mutex<Capture>>) {
-    for line in reader.lines() {
-        let Ok(line) = line else { break };
+fn pump<R: std::io::Read>(mut reader: BufReader<R>, sink: Arc<Mutex<Capture>>) {
+    let mut line = Vec::new();
 
-        let Ok(mut cap) = sink.lock() else { break };
+    loop {
+        line.clear();
 
-        if cap.stopped {
-            break;
+        // Bounded, so output with no newline cannot grow without limit.
+        match reader.by_ref().take(64 * 1024).read_until(b'\n', &mut line) {
+            Ok(0) | Err(_) => break,
+            Ok(_) => {}
         }
 
-        let bytes = line.len() as u64 + 1;
+        let Ok(mut cap) = sink.lock() else { continue };
 
-        if cap.written + bytes > MAX_LOG_BYTES {
+        /*
+         * Past the cap the pipe is still drained. Closing it would hand the
+         * game a broken pipe on its next line, which kills many of them.
+         */
+        if cap.stopped {
+            continue;
+        }
+
+        let bytes = line.len() as u64;
+
+        if cap.written + bytes > MAX_LOG_BYTES || cap.file.write_all(&line).is_err() {
             let _ = writeln!(
                 cap.file,
                 "\n[tmc] Output capture stopped at {MAX_LOG_BYTES} bytes."
             );
 
             cap.stopped = true;
-
-            break;
-        }
-
-        if writeln!(cap.file, "{line}").is_err() {
-            break;
+            continue;
         }
 
         cap.written += bytes;
@@ -750,6 +766,31 @@ fn kill_pid(_pid: u32) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn capture_drains_past_the_cap_and_survives_odd_bytes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("log");
+        let sink = Arc::new(Mutex::new(Capture {
+            file: std::fs::File::create(&path).unwrap(),
+            written: MAX_LOG_BYTES - 16,
+            stopped: false,
+        }));
+
+        let mut input = b"caf\xe9\n".to_vec();
+        input.extend(vec![b'x'; 200_000]);
+
+        let mut cursor = std::io::Cursor::new(input);
+
+        pump(BufReader::new(&mut cursor), sink);
+
+        assert_eq!(cursor.position(), cursor.get_ref().len() as u64);
+
+        let tail = tail_file(&path, 10).unwrap();
+
+        assert!(tail.starts_with("caf\u{fffd}"));
+        assert!(tail.contains("capture stopped"));
+    }
 
     /// A registry with a log directory of its own.
     ///
