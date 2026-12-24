@@ -537,6 +537,9 @@ pub fn local_patch(state: State<'_, AppState>, id: i64, patch: LocalPatch) -> Ap
         let cleaned = store::sanitise_rel(requested)?;
 
         if cleaned != current.rel_path {
+            // A deploy must not be reading the files while they move.
+            let _claims = state.library.claim_local_users(id)?;
+
             store::relayout(
                 &state.paths.local_mods_dir(),
                 id,

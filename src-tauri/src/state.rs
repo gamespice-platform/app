@@ -244,6 +244,13 @@ impl AppState {
             tracing::warn!("restored {restored} file(s) from an interrupted update");
         }
 
+        // And the staged files a re-stage moved aside.
+        let restored = tmc_core::library::deploy::recover_staging(&paths.staging_dir());
+
+        if restored > 0 {
+            tracing::warn!("restored {restored} staged mod(s) after an interrupted re-stage");
+        }
+
         /*
          * Anything left mid-flight by a crash is reset here. A row stuck at
          * `installing` is not a state anything can act on — the process that
@@ -297,6 +304,7 @@ impl AppState {
             paths.games_scratch_dir(),
             version.clone(),
         ));
+        games.recover_interrupted();
         let rcon = RconPool::new(Arc::clone(&audit));
 
         let sessions = Arc::new(Sessions::new(paths.logs.join("sessions")));

@@ -111,7 +111,7 @@ export default function RconRoute() {
             <PageHeader
                 eyebrow="Server administration"
                 title="RCON"
-                lede="Run commands on servers you administer. Passwords are encrypted on this device and never sent to The Modding Community."
+                lede="Run commands on servers you administer. Passwords are encrypted on this device and never sent to GameSpice."
                 actions={
                     <button
                         type="button"
@@ -937,7 +937,7 @@ export function ServerForm({
                         checked={linked}
                         onChange={(e) => setLinked(e.target.checked)}
                     />
-                    Linked to its page on The Modding Community (shows a console
+                    Linked to its page on GameSpice (shows a console
                     shortcut there)
                 </label>
             )}

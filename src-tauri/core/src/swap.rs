@@ -2,9 +2,31 @@
 //! leaves neither.
 
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::error::AppResult;
+
+fn aside(dest: &Path) -> PathBuf {
+    let mut name = dest.file_name().map(OsString::from).unwrap_or_default();
+    name.push(".old");
+    dest.with_file_name(name)
+}
+
+/// Put back the folder a crash in the middle of [`replace_dir`] left aside.
+///
+/// Only when `dest` is missing: then `<dest>.old` is the only copy. Returns
+/// whether it was restored.
+pub fn recover(dest: &Path) -> std::io::Result<bool> {
+    let old = aside(dest);
+
+    if std::fs::symlink_metadata(dest).is_ok() || !old.is_dir() {
+        return Ok(false);
+    }
+
+    std::fs::rename(&old, dest)?;
+
+    Ok(true)
+}
 
 /// Put `staged` where `dest` is.
 ///
@@ -14,15 +36,15 @@ use crate::error::AppResult;
 /// returns to its place. Both paths must be on one volume, so `staged` belongs
 /// beside `dest`.
 pub fn replace_dir(staged: &Path, dest: &Path) -> AppResult<()> {
+    recover(dest)?;
+
     if std::fs::symlink_metadata(dest).is_err() {
         std::fs::rename(staged, dest)?;
 
         return Ok(());
     }
 
-    let mut name = dest.file_name().map(OsString::from).unwrap_or_default();
-    name.push(".old");
-    let old = dest.with_file_name(name);
+    let old = aside(dest);
 
     // Left by an earlier swap that could not delete it. `dest` exists, so this
     // is never the only copy.
@@ -72,6 +94,29 @@ mod tests {
             "new"
         );
         assert_eq!(std::fs::read_dir(tmp.path()).expect("list").count(), 1);
+    }
+
+    /// A crash between the two renames leaves only `<name>.old`.
+    #[test]
+    fn a_swap_cut_short_is_recovered() {
+        let tmp = tempfile::tempdir().expect("tmp");
+        let (dest, old) = (tmp.path().join("1.0"), tmp.path().join("1.0.old"));
+        std::fs::create_dir(&old).expect("mkdir");
+        std::fs::write(old.join("a"), "old").expect("write");
+
+        assert!(recover(&dest).expect("recover"));
+        assert_eq!(
+            std::fs::read_to_string(dest.join("a")).expect("read"),
+            "old"
+        );
+        assert!(!recover(&dest).expect("again"));
+
+        // And the next swap does the same before it starts, so a swap that
+        // then fails still leaves the old files in place.
+        std::fs::rename(&dest, &old).expect("cut");
+
+        assert!(replace_dir(&tmp.path().join("missing"), &dest).is_err());
+        assert!(dest.join("a").is_file());
     }
 
     #[test]

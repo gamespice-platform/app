@@ -58,7 +58,7 @@ use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppResult};
-use crate::library::db::LibraryDb;
+use crate::library::db::{LibraryDb, SandboxClaim};
 use crate::logging::now_rfc3339;
 
 pub use metadata::ModMetadata;
@@ -371,8 +371,11 @@ impl LibraryDb {
     /// in the load order, appears enabled, and silently contributes nothing.
     /// Deleting the files is the CALLER's job (it holds the store root), and
     /// this returns the sandboxes that have to be re-deployed.
+    ///
+    /// Refused while any of those sandboxes is in use.
     pub fn local_delete(&self, id: i64) -> AppResult<Vec<i64>> {
         let affected = self.local_sandboxes(id)?;
+        let _claims = self.claim_local_users(id)?;
 
         let key = format!("{LOCAL_KIND}:{id}");
 
@@ -389,6 +392,14 @@ impl LibraryDb {
         })?;
 
         Ok(affected)
+    }
+
+    /// Claim every sandbox holding this mod, for a change to its files.
+    pub fn claim_local_users(&self, id: i64) -> AppResult<Vec<SandboxClaim>> {
+        self.local_sandboxes(id)?
+            .into_iter()
+            .map(|sandbox| self.claim_sandbox(sandbox))
+            .collect()
     }
 
     /// Which sandboxes hold this local mod.
@@ -415,7 +426,9 @@ impl LibraryDb {
     /// [`crate::library::deploy::deployable`], which is the correct filter for
     /// a mod that has not downloaded and exactly wrong for one that never will.
     pub fn sandbox_add_local(&self, sandbox_id: i64, local: &LocalMod) -> AppResult<String> {
-        let key = self.sandbox_add_mod(sandbox_id, LOCAL_KIND, local.id, &local.name)?;
+        let claim = self.claim_sandbox(sandbox_id)?;
+        let key =
+            self.sandbox_add_mod_claimed(&claim, sandbox_id, LOCAL_KIND, local.id, &local.name)?;
 
         self.sandbox_mark_staged(sandbox_id, &key, None, local.version.as_deref())?;
 
@@ -659,6 +672,16 @@ mod tests {
         assert!(members[0].staged_at.is_some());
 
         assert_eq!(db.local_sandboxes(id).expect("used by"), vec![sandbox_id]);
+
+        let claim = db.claim_sandbox(sandbox_id).expect("claim");
+
+        assert!(
+            db.local_delete(id).is_err(),
+            "a sandbox in use keeps the mod"
+        );
+        assert!(db.sandbox_add_local(sandbox_id, &row).is_err());
+        assert!(db.local_get(id).expect("get").is_some());
+        drop(claim);
 
         let affected = db.local_delete(id).expect("delete");
 

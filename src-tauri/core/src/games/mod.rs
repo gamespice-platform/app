@@ -310,6 +310,11 @@ impl Games {
         let game_dir = self.root.join(dir_name(app_id, slug));
         let dest = game_dir.join(&version);
 
+        // Held to the end, so an uninstall cannot delete what this is writing.
+        // Created first: the claim compares resolved paths.
+        std::fs::create_dir_all(&game_dir)?;
+        let _claim = self.db.claim_folder(&game_dir)?;
+
         // A retry after a failure would otherwise unpack on top of a partial
         // tree, where a file the new archive does not contain survives from the
         // last attempt and gets launched.
@@ -461,6 +466,38 @@ impl Games {
     }
 }
 
+/// Delete an installed game's folder and forget it. Refused while the folder is
+/// being written.
+fn remove_install(db: &LibraryDb, root: &Path, row: &InstalledGame) -> AppResult<()> {
+    let dir = PathBuf::from(&row.dir);
+
+    /*
+     * The version directory's PARENT is what gets removed, because that is
+     * what the install created — and an interrupted update can have left a
+     * sibling version beside it that the row does not name.
+     *
+     * Refused unless it is genuinely under our own root. `dir` came out of
+     * this app's database, which is a file on the user's disk; a corrupted
+     * or hand-edited row naming `/` must not be able to turn "uninstall a
+     * game" into a recursive delete somewhere else.
+     */
+    let target = dir.parent().unwrap_or(&dir);
+
+    if !target.starts_with(root) || target == root {
+        return Err(AppError::internal(
+            "that game's folder is not one the app installed",
+        ));
+    }
+
+    let _claim = db.claim_folder(target)?;
+
+    if target.exists() {
+        std::fs::remove_dir_all(target)?;
+    }
+
+    db.game_delete(row.app_id)
+}
+
 /// Put the downloaded artifact where it belongs.
 fn unpack(build: &NativeBuild, archive: &Path, dest: &Path) -> AppResult<()> {
     if !build.format.is_archive() {
@@ -587,31 +624,7 @@ impl Games {
             return Ok(());
         };
 
-        let dir = PathBuf::from(&row.dir);
-
-        /*
-         * The version directory's PARENT is what gets removed, because that is
-         * what the install created — and an interrupted update can have left a
-         * sibling version beside it that the row does not name.
-         *
-         * Refused unless it is genuinely under our own root. `dir` came out of
-         * this app's database, which is a file on the user's disk; a corrupted
-         * or hand-edited row naming `/` must not be able to turn "uninstall a
-         * game" into a recursive delete somewhere else.
-         */
-        let target = dir.parent().unwrap_or(&dir);
-
-        if !target.starts_with(&self.root) || target == self.root {
-            return Err(AppError::internal(
-                "that game's folder is not one the app installed",
-            ));
-        }
-
-        if target.exists() {
-            std::fs::remove_dir_all(target)?;
-        }
-
-        self.db.game_delete(app_id)?;
+        remove_install(&self.db, &self.root, &row)?;
 
         audit!(
             self.audit,
@@ -623,6 +636,16 @@ impl Games {
         );
 
         Ok(())
+    }
+
+    /// Put back a game version an interrupted install left aside. Run at
+    /// startup.
+    pub fn recover_interrupted(&self) {
+        for row in self.db.games().unwrap_or_default() {
+            if let Err(e) = crate::swap::recover(Path::new(&row.dir)) {
+                tracing::warn!("could not restore {}: {e}", row.name);
+            }
+        }
     }
 
     pub fn set_auto_update(&self, app_id: i64, on: bool) -> AppResult<()> {
@@ -763,6 +786,48 @@ mod tests {
             min_client_version: None,
             notes: None,
         }
+    }
+
+    #[test]
+    fn uninstall_is_refused_while_the_game_folder_is_being_written() {
+        let root = temp("claimed");
+        let db = LibraryDb::open(root.join("library.db")).expect("db");
+        let games = root.join("games");
+        let game_dir = games.join("demo");
+        let dir = game_dir.join("1.0.0");
+
+        std::fs::create_dir_all(&dir).expect("dir");
+
+        let row = InstalledGame {
+            app_id: 42,
+            slug: Some("demo".into()),
+            name: "Demo".into(),
+            platform: "LINUX_X64".into(),
+            version: "1.0.0".into(),
+            dir: dir.to_string_lossy().into_owned(),
+            entry: None,
+            args: Vec::new(),
+            size_bytes: 1,
+            installed_ms: 0,
+            updated_ms: 0,
+            auto_update: true,
+        };
+
+        db.game_put(&row).expect("put");
+
+        let claim = db.claim_folder(&game_dir).expect("claim");
+
+        assert!(remove_install(&db, &games, &row).is_err());
+        assert!(dir.is_dir());
+        assert!(db.game(42).expect("row").is_some());
+
+        drop(claim);
+        remove_install(&db, &games, &row).expect("remove");
+
+        assert!(!game_dir.exists());
+        assert!(db.game(42).expect("row").is_none());
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

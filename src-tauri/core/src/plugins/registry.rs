@@ -97,6 +97,13 @@ impl Registry {
             .and_then(|raw| serde_json::from_str::<RegistryFile>(&raw).ok())
             .unwrap_or_default();
 
+        // An update cut short by a crash leaves a plugin only as `<id>.old`.
+        for record in state.plugins.values() {
+            if let Err(e) = crate::swap::recover(&plugins_dir.join(&record.dir)) {
+                tracing::warn!("could not restore the plugin {}: {e}", record.id);
+            }
+        }
+
         let registry = Self {
             trust: RwLock::new(TrustStore::load(&plugins_dir).unwrap_or_else(|e| {
                 // A trust store that will not parse must not stop the app from

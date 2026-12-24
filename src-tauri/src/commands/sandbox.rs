@@ -538,6 +538,9 @@ pub async fn sandbox_add_missing(state: State<'_, AppState>, id: i64) -> AppResu
 
     let report = state.library.dependency_check(&sandbox)?;
 
+    // Said up front: a busy sandbox would otherwise read as nothing to add.
+    drop(state.library.claim_sandbox(id)?);
+
     let mut added = Vec::new();
 
     for edge in report.missing {

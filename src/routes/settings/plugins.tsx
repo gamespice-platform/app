@@ -145,7 +145,7 @@ function TrustedKeys() {
                         <input
                             value={label}
                             onChange={(e) => setLabel(e.target.value)}
-                            placeholder="The Modding Community"
+                            placeholder="GameSpice"
                             className="mt-1 w-full rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-xs"
                         />
                     </label>

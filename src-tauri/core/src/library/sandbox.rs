@@ -45,7 +45,7 @@ use crate::deploy::{LedgerEntry, Strategy};
 use crate::error::{AppError, AppResult};
 use crate::logging::now_rfc3339;
 
-use super::db::LibraryDb;
+use super::db::{LibraryDb, SandboxClaim};
 
 /// What a sandbox is for.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -792,6 +792,20 @@ impl LibraryDb {
         item_id: i64,
         name: &str,
     ) -> AppResult<String> {
+        let claim = self.claim_sandbox(sandbox_id)?;
+
+        self.sandbox_add_mod_claimed(&claim, sandbox_id, kind, item_id, name)
+    }
+
+    /// [`Self::sandbox_add_mod`] for a caller already holding the sandbox.
+    pub(crate) fn sandbox_add_mod_claimed(
+        &self,
+        _claim: &SandboxClaim,
+        sandbox_id: i64,
+        kind: &str,
+        item_id: i64,
+        name: &str,
+    ) -> AppResult<String> {
         let key = SandboxMod::key_for(kind, item_id);
 
         let count: usize = self.with(|conn| {
@@ -843,6 +857,8 @@ impl LibraryDb {
         mod_key: &str,
         enabled: bool,
     ) -> AppResult<()> {
+        let _claim = self.claim_sandbox(sandbox_id)?;
+
         self.with(|conn| {
             conn.execute(
                 "UPDATE sandbox_mod SET enabled = ?3 WHERE sandbox_id = ?1 AND mod_key = ?2",
@@ -870,6 +886,8 @@ impl LibraryDb {
     /// their place after everything named — a UI that drags one row should not
     /// have to send the whole list correctly to avoid scrambling the rest.
     pub fn sandbox_reorder(&self, sandbox_id: i64, keys: &[String]) -> AppResult<()> {
+        let _claim = self.claim_sandbox(sandbox_id)?;
+
         self.with(|conn| {
             let tx = conn.unchecked_transaction()?;
 
@@ -1438,6 +1456,27 @@ mod tests {
             cloud_sync: true,
             auto_update: true,
         }
+    }
+
+    #[test]
+    fn a_sandbox_in_use_refuses_mod_changes() {
+        let db = db();
+        let id = db.sandbox_create(&new_sandbox("Busy")).expect("create");
+        let a = db.sandbox_add_mod(id, "mod", 1, "Alpha").expect("add");
+
+        let claim = db.claim_sandbox(id).expect("claim");
+
+        assert!(db.sandbox_add_mod(id, "mod", 2, "Beta").is_err());
+        assert!(db.sandbox_set_mod_enabled(id, &a, false).is_err());
+        assert!(db.sandbox_reorder(id, std::slice::from_ref(&a)).is_err());
+
+        let mods = db.sandbox_mods(id).expect("mods");
+
+        assert_eq!(mods.len(), 1);
+        assert!(mods[0].enabled);
+
+        drop(claim);
+        db.sandbox_set_mod_enabled(id, &a, false).expect("off");
     }
 
     #[test]

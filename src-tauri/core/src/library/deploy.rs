@@ -500,13 +500,7 @@ impl FreshStage {
         };
 
         // What a crash halfway through a swap leaves behind.
-        if this.old.exists() {
-            if this.stage.exists() {
-                std::fs::remove_dir_all(&this.old)?;
-            } else {
-                std::fs::rename(&this.old, &this.stage)?;
-            }
-        }
+        settle_swap(&this.stage, &this.old)?;
 
         if this.fresh.exists() {
             std::fs::remove_dir_all(&this.fresh)?;
@@ -547,6 +541,63 @@ impl Drop for FreshStage {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.fresh);
     }
+}
+
+/// Finish with the folder a staging swap moved aside: put it back when it is
+/// the only copy, delete it otherwise. Returns whether it was put back.
+fn settle_swap(stage: &Path, old: &Path) -> std::io::Result<bool> {
+    if !old.exists() {
+        return Ok(false);
+    }
+
+    if stage.exists() {
+        std::fs::remove_dir_all(old)?;
+
+        return Ok(false);
+    }
+
+    std::fs::rename(old, stage)?;
+
+    Ok(true)
+}
+
+/// Settle every staging swap a crash interrupted. Returns how many mods got
+/// their staged files back.
+///
+/// Run at startup, before anything deploys: the database still calls those
+/// mods staged, and a deploy would find no files for them.
+pub fn recover_staging(staging_root: &Path) -> usize {
+    let entries = |dir: &Path| {
+        std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .collect::<Vec<_>>()
+    };
+
+    let mut restored = 0;
+
+    for sandbox in entries(staging_root) {
+        for entry in entries(&sandbox.path()) {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().into_owned();
+
+            let outcome = if let Some(stage) = name.strip_prefix(".old-") {
+                settle_swap(&path.with_file_name(stage), &path)
+            } else if name.starts_with(".new-") {
+                std::fs::remove_dir_all(&path).map(|()| false)
+            } else {
+                continue;
+            };
+
+            match outcome {
+                Ok(back) => restored += usize::from(back),
+                Err(e) => tracing::warn!("could not settle {}: {e}", path.display()),
+            }
+        }
+    }
+
+    restored
 }
 
 /// The placeholder table a staging run interpolates.
@@ -1318,6 +1369,45 @@ mod tests {
             cloud_sync: false,
             auto_update: true,
         }
+    }
+
+    /// The process dies after the staged folder moved aside and before the
+    /// new one moved in.
+    #[test]
+    fn a_crash_during_a_staging_swap_gets_the_staged_files_back() {
+        let root = std::env::temp_dir().join(format!(
+            "tmc-restage-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("clock")
+                .as_nanos()
+        ));
+        let stage = deploy::stage_dir(&root, 7, "mod:1");
+
+        std::fs::create_dir_all(&stage).expect("stage");
+        std::fs::write(stage.join("cool.jar"), "old").expect("write");
+
+        let fresh = FreshStage::prepare(&stage).expect("prepare");
+        std::fs::write(fresh.path().join("cool.jar"), "new").expect("write");
+        std::fs::rename(&fresh.stage, &fresh.old).expect("first rename");
+        // A killed process runs no destructors.
+        std::mem::forget(fresh);
+
+        assert_eq!(recover_staging(&root), 1);
+        assert_eq!(
+            std::fs::read_to_string(stage.join("cool.jar")).expect("read"),
+            "old"
+        );
+
+        let left: Vec<_> = std::fs::read_dir(stage.parent().expect("parent"))
+            .expect("list")
+            .flatten()
+            .map(|e| e.file_name())
+            .collect();
+
+        assert_eq!(left.len(), 1, "{left:?}");
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
