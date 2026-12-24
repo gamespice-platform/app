@@ -518,12 +518,7 @@ export default function ViewRoute() {
                 />
 
                 {external ? (
-                    <ExternalBody
-                        summary={{
-                            id: summary.id,
-                            webUrl: normalizeWebUrl(summary),
-                        }}
-                    />
+                    <ExternalBody summary={summary} />
                 ) : (
                     content && (
                         <section className="selectable">
