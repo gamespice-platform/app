@@ -54,7 +54,7 @@ use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress
 use windows_sys::Win32::System::Memory::{
     VirtualAllocEx, VirtualFreeEx, MEM_COMMIT, MEM_RELEASE, MEM_RESERVE, PAGE_READWRITE,
 };
-use windows_sys::Win32::System::Threading::{
+use windows_sys::Win32::System::Threading::{GetExitCodeThread, 
     CreateProcessW, CreateRemoteThread, ResumeThread, TerminateProcess, WaitForSingleObject,
     CREATE_SUSPENDED, PROCESS_INFORMATION, STARTUPINFOW,
 };
@@ -240,6 +240,15 @@ pub(crate) fn inject(process: HANDLE, dll: &Path) -> std::io::Result<()> {
 
     let waited = unsafe { WaitForSingleObject(thread, LOAD_TIMEOUT_MS) };
 
+    /*
+     * The thread's exit code is what `LoadLibraryW` returned (the low half of
+     * the module handle), so zero means the DLL was refused: wrong bitness,
+     * blocked by an antivirus, a missing dependency. Waiting alone would
+     * resume the game unmodded and report a sandbox launch.
+     */
+    let mut exit_code = 0u32;
+    let have_code = unsafe { GetExitCodeThread(thread, &mut exit_code) } != 0;
+
     unsafe {
         CloseHandle(thread);
         VirtualFreeEx(process, remote, 0, MEM_RELEASE);
@@ -249,6 +258,12 @@ pub(crate) fn inject(process: HANDLE, dll: &Path) -> std::io::Result<()> {
         return Err(std::io::Error::new(
             std::io::ErrorKind::TimedOut,
             "the virtual filesystem component did not load",
+        ));
+    }
+
+    if have_code && exit_code == 0 {
+        return Err(std::io::Error::other(
+            "the game could not load the virtual filesystem component",
         ));
     }
 
@@ -337,7 +352,10 @@ fn build_environment(extra: &[(String, String)]) -> Vec<u16> {
         .map(|(key, _)| key.to_ascii_uppercase())
         .collect();
 
-    for (key, value) in std::env::vars() {
+    // `vars()` panics on a value that is not Unicode; the launch must not.
+    for (key, value) in std::env::vars_os() {
+        let (key, value) = (key.to_string_lossy(), value.to_string_lossy());
+
         // An addition REPLACES rather than duplicates: a block with two entries
         // for one name has undefined behaviour depending on who reads it.
         if overridden.contains(&key.to_ascii_uppercase()) {
