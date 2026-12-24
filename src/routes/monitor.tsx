@@ -46,6 +46,8 @@ import TimeChart from '~/components/monitor-chart'
 import { AlertToasts, AlertsPanel, useMonitorAlerts } from '~/components/monitor-alerts-panel'
 import type { Snapshot } from '~/lib/monitor-alerts'
 import { Console, ServerForm } from '~/routes/rcon'
+import { StatStrip } from '~/components/page'
+import { PageSkeleton, SkeletonRows } from '~/components/skeleton'
 
 const RANGE_KEY = 'tmc.monitor.range'
 const DETAILS_KEY = 'tmc.monitor.details'
@@ -364,7 +366,7 @@ export default function MonitorRoute() {
     }
 
     if (serverId !== null && detail.isPending)
-        return <Centered>Loading server…</Centered>
+        return <PageSkeleton />
 
     if (serverId !== null && detail.isError)
         return <Centered>Could not load this server: {messageOf(detail.error)}</Centered>
@@ -507,7 +509,7 @@ function Header({
               : 'bg-danger'
 
     return (
-        <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-app-chrome px-4 py-3">
+        <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-gradient-to-r from-accent/10 to-app-chrome px-4 py-3">
             <GameIcon app={summary?.app ?? null} size="lg" className="rounded-lg" />
 
             <div className="min-w-0 flex-1 basis-60">
@@ -553,7 +555,7 @@ function Header({
                     }
                 />
                 <div className="flex flex-col">
-                    <dt className="text-[10px] uppercase tracking-wide text-muted">Ping</dt>
+                    <dt className="gs-eyebrow">Ping</dt>
                     <dd className="text-sm font-semibold">
                         <LatencyValue rttMs={last?.rtt ?? null} state={last ? (last.rtt === null ? 'timeout' : 'measured') : 'waiting'} />
                     </dd>
@@ -576,7 +578,7 @@ function Header({
                         type="button"
                         onClick={() => void openServerPage(summary, true)}
                         title="Join this server from the main window"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-foreground transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                         <FiPlay className="size-3.5" /> Join
                     </button>
@@ -599,7 +601,7 @@ function Header({
 function Fact({ label, value }: { label: string; value: string }) {
     return (
         <div className="flex min-w-0 flex-col">
-            <dt className="text-[10px] uppercase tracking-wide text-muted">{label}</dt>
+            <dt className="gs-eyebrow">{label}</dt>
             <dd className="selectable max-w-40 truncate text-sm font-semibold" title={value}>
                 {value}
             </dd>
@@ -828,7 +830,7 @@ function GraphArea({
                     aria-label="Latency"
                     className="flex min-h-[140px] flex-[3] flex-col gs-panel p-3"
                 >
-                    <h2 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    <h2 className="gs-eyebrow mb-1">
                         Latency (ms)
                     </h2>
                     <div className="min-h-0 flex-1">
@@ -860,7 +862,7 @@ function GraphArea({
                     aria-label="Players over time"
                     className="flex min-h-[90px] flex-1 flex-col gs-panel p-3"
                 >
-                    <h2 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    <h2 className="gs-eyebrow mb-1">
                         Players
                     </h2>
                     <div className="min-h-0 flex-1">
@@ -915,42 +917,45 @@ function StatCards({
 }) {
     const ms = (v: number | null) => (v === null ? '—' : `${Math.round(v)}`)
 
-    const cards: { label: string; value: string; unit: string; tone?: string }[] = [
-        { label: 'Min', value: ms(stats.min), unit: 'ms', tone: latencyTone(stats.min).text },
-        { label: 'Avg', value: ms(stats.avg), unit: 'ms', tone: latencyTone(stats.avg).text },
-        { label: 'Max', value: ms(stats.max), unit: 'ms', tone: latencyTone(stats.max).text },
-        { label: 'P95', value: ms(stats.p95), unit: 'ms', tone: latencyTone(stats.p95).text },
-        {
-            label: 'Jitter',
-            value: stats.jitter === null ? '—' : stats.jitter.toFixed(1),
-            unit: 'ms',
-        },
-        {
-            label: 'Loss',
-            value: stats.lossPct.toFixed(stats.lossPct % 1 === 0 ? 0 : 1),
-            unit: '%',
-            tone: stats.lossPct === 0 ? 'text-success' : stats.lossPct < 5 ? 'text-warning' : 'text-danger',
-        },
-    ]
+    const value = (v: string, unit: string, tone?: string) => (
+        <span className={tone ?? ''}>
+            {v}
+            {v !== '—' && <span className="ml-0.5 text-xs font-medium text-muted">{unit}</span>}
+        </span>
+    )
+    const latency = (label: string, v: number | null) => ({
+        label,
+        value: value(ms(v), 'ms', latencyTone(v).text),
+    })
+    const loss = stats.lossPct.toFixed(stats.lossPct % 1 === 0 ? 0 : 1)
 
     return (
         <div>
-            <ul className="grid grid-cols-3 gap-2 min-[640px]:grid-cols-6">
-                {cards.map((c) => (
-                    <li
-                        key={c.label}
-                        className="gs-panel px-3 py-2"
-                    >
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">
-                            {c.label}
-                        </p>
-                        <p className={`text-lg font-bold tabular-nums leading-tight ${c.tone ?? ''}`}>
-                            {c.value}
-                            <span className="ml-0.5 text-xs font-medium text-muted">{c.value === '—' ? '' : c.unit}</span>
-                        </p>
-                    </li>
-                ))}
-            </ul>
+            <StatStrip
+                label="Latency figures"
+                stats={[
+                    latency('Min', stats.min),
+                    latency('Avg', stats.avg),
+                    latency('Max', stats.max),
+                    latency('P95', stats.p95),
+                    {
+                        label: 'Jitter',
+                        value: value(stats.jitter === null ? '—' : stats.jitter.toFixed(1), 'ms'),
+                    },
+                    {
+                        label: 'Loss',
+                        value: value(
+                            loss,
+                            '%',
+                            stats.lossPct === 0
+                                ? 'text-success'
+                                : stats.lossPct < 5
+                                  ? 'text-warning'
+                                  : 'text-danger'
+                        ),
+                    },
+                ]}
+            />
             <p className="mt-1 text-[11px] text-muted">
                 {stats.count} probes
                 {spanMs > 0 ? ` over ${formatSpan(spanMs)}` : ''}
@@ -1066,7 +1071,39 @@ function PlayerList({
             </p>
         )
 
-    return <PlayerTable players={players} paused={paused} />
+    return <SearchablePlayers players={players} paused={paused} />
+}
+
+function SearchablePlayers({
+    players,
+    paused,
+}: {
+    players: ServerQueryResultT['playerList']
+    paused: boolean
+}) {
+    const [filter, setFilter] = useState('')
+    const needle = filter.trim().toLowerCase()
+    const shown = needle ? players.filter((p) => p.name.toLowerCase().includes(needle)) : players
+
+    return (
+        <>
+            {players.length > 8 && (
+                <input
+                    type="search"
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                    aria-label="Find a player"
+                    placeholder="Find a player"
+                    className="m-2 rounded-full border border-border bg-surface px-3 py-1 text-xs outline-none focus:border-accent"
+                />
+            )}
+            {shown.length ? (
+                <PlayerTable players={shown} paused={paused} />
+            ) : (
+                <p className="p-4 text-xs text-muted">No player matches.</p>
+            )}
+        </>
+    )
 }
 
 type PlayerSortKey = 'name' | 'score' | 'time'
@@ -1141,7 +1178,7 @@ function PlayerTable({
 
     return (
         <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-surface text-left text-[10px] uppercase tracking-wide text-muted">
+            <thead className="sticky top-0 bg-surface text-left gs-eyebrow">
                 <tr>
                     <SortHeader label="Name" k="name" sort={sort} onSort={onSort} className="px-3 py-1.5" />
                     <SortHeader label="Score" k="score" sort={sort} onSort={onSort} className="px-2 py-1.5 text-right" />
@@ -1218,7 +1255,7 @@ function VarsList({ result }: { result: ServerQueryResultT | null }) {
                 />
             </div>
             <table className="w-full table-fixed">
-                <thead className="text-left text-[10px] uppercase tracking-wide text-muted">
+                <thead className="text-left gs-eyebrow">
                     <tr>
                         <SortHeader label="Var" k="name" sort={sort} onSort={onSort} className="px-3 py-1" />
                         <SortHeader label="Value" k="value" sort={sort} onSort={onSort} className="px-3 py-1 text-right" />
@@ -1351,7 +1388,7 @@ function RconPanel({ ident }: { ident: Ident }) {
             </p>
         )
 
-    if (saved === null) return <p className="p-6 text-center text-sm text-muted">Loading…</p>
+    if (saved === null) return <SkeletonRows count={3} className="p-4" />
 
     const match =
         saved.find((s) => ident.serverId !== null && s.serverId === ident.serverId) ??
@@ -1410,7 +1447,7 @@ function RconPanel({ ident }: { ident: Ident }) {
             <button
                 type="button"
                 onClick={() => setAdding(true)}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
                 Set up RCON
             </button>

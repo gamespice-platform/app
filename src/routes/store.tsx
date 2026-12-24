@@ -473,7 +473,10 @@ export function GameStoreRoute() {
 
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
                 <div className="flex min-w-0 flex-1 flex-col gap-4">
-                    <div className="flex flex-wrap items-end gap-2" role="search">
+                    <div
+                        className="gs-panel sticky top-0 z-10 flex flex-wrap items-end gap-2 p-2"
+                        role="search"
+                    >
                         <label className="relative min-w-48 flex-1">
                             <span className="sr-only">Search this store</span>
                             <FiSearch
@@ -549,6 +552,12 @@ export function GameStoreRoute() {
                             options={SORTS}
                         />
                     </div>
+
+                    {items.length < f.items.length && (
+                        <p role="status" className="text-xs text-muted">
+                            Showing {items.length} of {f.items.length} items
+                        </p>
+                    )}
 
                     {f.items.length === 0 ? (
                         <Empty
@@ -1254,7 +1263,7 @@ function LoadoutPanel({
             className="flex w-full shrink-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4 lg:sticky lg:top-4 lg:w-72"
         >
             <div className="flex items-center justify-between">
-                <h2 className="font-bold">Loadout</h2>
+                <h2 className="gs-eyebrow">Loadout</h2>
                 {loadout.data && (
                     <span className="text-[11px] text-muted tabular-nums">
                         {loadout.data.loadout.length} / {loadout.data.maxSlots}

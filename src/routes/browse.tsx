@@ -47,6 +47,7 @@ import {
     pageMadeProgress,
     shouldFetchNext,
 } from '~/lib/paging'
+import { EmptyState } from '~/components/states'
 
 
 /**
@@ -809,6 +810,8 @@ export default function BrowseRoute() {
         [search, facets.data, favOnly]
     )
 
+    const online = items.reduce((n, item) => n + (item.server?.curUsers ?? 0), 0)
+
     const filterPanel = (
         <div className="flex flex-col gap-3 text-sm">
             <div className="flex flex-col gap-1.5">
@@ -870,6 +873,22 @@ export default function BrowseRoute() {
     return (
         <div className="flex h-full flex-col">
             <header className="flex flex-col gap-3 border-b border-border bg-surface px-4 py-3">
+                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                    <div>
+                        <p className="gs-eyebrow">Browse</p>
+                        <h1 className="gs-title">{KIND_LABELS[kind]}</h1>
+                    </div>
+                    <p className="text-xs tabular-nums text-muted">
+                        {total !== null &&
+                            `${total.toLocaleString()} ${
+                                total === 1 ? KIND_ONE[kind] : KIND_LABELS[kind].toLowerCase()
+                            }`}
+                        {isServer &&
+                            online > 0 &&
+                            ` · ${online.toLocaleString()} playing on the ones loaded`}
+                    </p>
+                </div>
+
                 <div className="flex items-center gap-2">
                     <div className="relative min-w-0 flex-1">
                         <FiSearch className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
@@ -1038,21 +1057,15 @@ export default function BrowseRoute() {
 
             <div className="flex min-h-0 flex-1">
                 {wide && (
-                    <aside className="w-60 shrink-0 overflow-y-auto border-r border-border p-4">
+                    <aside className="w-64 shrink-0 overflow-y-auto border-r border-border bg-surface/60 p-4">
+                        <p className="gs-eyebrow mb-3">
+                            Filters{activeCount > 0 ? ` · ${activeCount} on` : ''}
+                        </p>
                         {filterPanel}
                     </aside>
                 )}
 
                 <div className="min-w-0 flex-1 overflow-y-auto p-4">
-                    {total !== null && (
-                        <p className="mb-3 text-xs text-muted">
-                            {total.toLocaleString()}{' '}
-                            {total === 1
-                                ? KIND_ONE[kind]
-                                : KIND_LABELS[kind].toLowerCase()}
-                        </p>
-                    )}
-
                     {listing.isError && !favOnly && (
                         <div
                             role="alert"
@@ -1085,14 +1098,10 @@ export default function BrowseRoute() {
                         ) : items.length === 0 &&
                           listing.isError &&
                           !favOnly ? null : items.length === 0 ? (
-                            <div className="flex flex-col items-center gap-3 py-16 text-center text-sm text-muted">
-                                {favOnly && favCount === 0 ? (
-                                    <>
-                                        <FiStar className="size-8" aria-hidden />
-                                        <p>
-                                            No favourites yet. Star a server in the
-                                            list to keep it here.
-                                        </p>
+                            favOnly && favCount === 0 ? (
+                                <EmptyState
+                                    title="No favourites yet"
+                                    action={
                                         <button
                                             type="button"
                                             onClick={() => setParam('fav', null)}
@@ -1100,12 +1109,15 @@ export default function BrowseRoute() {
                                         >
                                             Browse servers
                                         </button>
-                                    </>
-                                ) : (
-                                    <>
-                                        <FiSearch className="size-8" aria-hidden />
-                                        <p>Nothing matched.</p>
-                                        {(activeCount > 0 || query) && (
+                                    }
+                                >
+                                    Star a server in the list to keep it here.
+                                </EmptyState>
+                            ) : (
+                                <EmptyState
+                                    title="Nothing matched"
+                                    action={
+                                        (activeCount > 0 || query) && (
                                             <button
                                                 type="button"
                                                 onClick={clearFilters}
@@ -1113,10 +1125,12 @@ export default function BrowseRoute() {
                                             >
                                                 Clear filters
                                             </button>
-                                        )}
-                                    </>
-                                )}
-                            </div>
+                                        )
+                                    }
+                                >
+                                    Try a shorter search or fewer filters.
+                                </EmptyState>
+                            )
                         ) : view === 'table' ? (
                             <ServerTable
                                 items={shown}
@@ -1193,7 +1207,7 @@ export default function BrowseRoute() {
 function SkeletonTable() {
     return (
         <div
-            className="overflow-clip rounded-xl border border-border"
+            className="overflow-clip rounded-2xl border border-border bg-surface"
             aria-busy="true"
             aria-label="Loading servers"
         >

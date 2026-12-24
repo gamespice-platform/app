@@ -25,3 +25,16 @@ export function matchTargets(targets: JumpTarget[], query: string): JumpTarget[]
 
     return [...byLabel, ...rest]
 }
+
+/** The screen a path belongs to: the deepest target whose path leads it. */
+export function screenFor(targets: JumpTarget[], pathname: string): JumpTarget | undefined {
+    return targets
+        .filter((t) => {
+            const base = t.to.split('?')[0] ?? ''
+
+            return base === '/'
+                ? pathname === '/'
+                : pathname === base || pathname.startsWith(`${base}/`)
+        })
+        .sort((a, b) => b.to.length - a.to.length)[0]
+}

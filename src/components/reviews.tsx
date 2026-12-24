@@ -7,6 +7,7 @@ import type { ContentKindT, ReviewT } from '~/lib/api/contract'
 import { useAuth } from '~/lib/auth/provider'
 import Markdown from '~/components/markdown'
 import Select from '~/components/select'
+import { SkeletonRows } from '~/components/skeleton'
 
 /**
  * What people said about an item.
@@ -75,7 +76,7 @@ export default function Reviews({ kind, id }: { kind: ContentKindT; id: number }
         return (
             <section>
                 <h2 className="mb-2 text-sm font-semibold">Reviews</h2>
-                <p className="text-xs text-muted">Loading…</p>
+                <SkeletonRows count={2} />
             </section>
         )
 

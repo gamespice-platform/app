@@ -14,6 +14,8 @@ import { canonicalSlug } from '~/lib/gamespice/games'
 import { usePlatformGames } from '~/lib/gamespice/use-game'
 import { messageOf } from '~/lib/ipc'
 import { ipc } from '~/lib/ipc/commands'
+import { SkeletonRows } from '~/components/skeleton'
+import SavedLooks from '~/components/saved-looks'
 
 /**
  * The shared avatar Studio (the website's `/account/avatar`): a 3D stage with
@@ -22,7 +24,7 @@ import { ipc } from '~/lib/ipc/commands'
 export function LookStudio() {
     const games = usePlatformGames()
 
-    if (games.isPending) return <p className="text-sm text-muted">Loading…</p>
+    if (games.isPending) return <SkeletonRows count={5} />
     if (games.error)
         return (
             <LoadError
@@ -95,9 +97,15 @@ function Studio({
         [defaultAppId]
     )
 
+    // Wearing a saved look remounts the Studio, which reads it on mount.
+    const [revision, setRevision] = useState(0)
+
     return (
-        <AvatarStudioHost host={host}>
-            <AvatarStudio adapter={adapter} />
-        </AvatarStudioHost>
+        <>
+            <SavedLooks adapter={adapter} onApplied={() => setRevision((n) => n + 1)} />
+            <AvatarStudioHost host={host}>
+                <AvatarStudio key={revision} adapter={adapter} />
+            </AvatarStudioHost>
+        </>
     )
 }

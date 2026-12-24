@@ -7,6 +7,7 @@ The app edits avatars with the same code the website runs: `@modcommunity/shared
 | Pages (`/avatar`, `/games/:slug/avatar`), lazy-loaded | `src/routes/avatar-member.tsx`, `avatar-games.tsx` |
 | Host (what the studio is given) and the two pages | `src/components/avatar-studio.tsx` |
 | The Studio view (default on `/avatar`) and its IPC transport | `src/components/avatar-look-studio.tsx`, `src/lib/avatar/studio-transport.ts` |
+| Avatar shelf (game editor) and saved looks (Studio) | `src/components/avatar-shelf.tsx`, `saved-looks.tsx`, `src/lib/avatar/favorites.ts` |
 | Loaders and the write mapping | `src/lib/avatar/studio-data.ts` |
 | Studio class names mapped onto the app theme, scoped to `.avatar-studio` | `src/styles/avatar-studio.css` |
 | IPC wrappers | `ipc.avatar*` in `src/lib/ipc/commands.ts`; `api.studioGet/studioPut` |
@@ -35,6 +36,10 @@ The webview has no `fetch` and no token. Every read and write is an IPC call:
   keeps working (three is imported lazily inside the studio, so app start-up and the Safari 13 build target are unaffected).
 - A failed write reports 401 (signed out), 0 (no network) or 400 to the studio,
   which shows its own text.
+
+## Favourites and compare
+
+The shared studios have neither, so the app adds both beside them. A game's editor has a shelf of picture cards with search, stars and a comparison of up to three avatars; wearing one writes the game's choice and reloads the editor. The Studio has saved looks: the last saved look can be kept, renamed, compared, worn again or forgotten. Stars and saved looks stay on this device (`localStorage`, read through zod) and are not synced to the account. Items inside the shared grids cannot be starred or compared; that needs a change in `@modcommunity/shared`.
 
 ## Not done here
 

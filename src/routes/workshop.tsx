@@ -17,6 +17,7 @@ import { ownedStatus, toggleId, unavailableLabel } from '~/lib/gamespice/worksho
 import Select from '~/components/select'
 import { PackCard, PackCardSkeleton } from '~/components/workshop-card'
 import { FiSearch, FiX } from 'react-icons/fi'
+import { PageHeader, Segmented } from '~/components/page'
 
 /**
  * **Workshop** — the whole GameSpice Workshop in the app: browse and search
@@ -44,6 +45,8 @@ type SortT = (typeof SORTS)[number]['value']
 
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4'
 const field = 'gs-card px-2 py-1 text-sm'
+const PILL =
+    'flex cursor-pointer items-center gap-1.5 rounded-full border border-border px-2.5 py-1 has-[:checked]:border-accent has-[:checked]:bg-accent/15'
 
 function Alert({ error }: { error: unknown }) {
     return (
@@ -60,23 +63,35 @@ export default function WorkshopRoute() {
     const resolving = status === 'loading'
 
     return (
-        <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-4 p-4">
-            <header className="flex flex-wrap items-center gap-3">
-                <h1 className="gs-title">Workshop</h1>
-                <nav role="tablist" className="flex gap-1">
-                    {TABS.map(([id, label]) => (
-                        <Button
-                            key={id}
-                            role="tab"
-                            aria-selected={tab === id}
-                            btnType={tab === id ? 'primary' : 'secondary'}
-                            onClick={() => setTab(id)}
-                        >
-                            {label}
-                        </Button>
-                    ))}
-                </nav>
-            </header>
+        <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-4 p-3 sm:p-4">
+            <PageHeader
+                eyebrow="Discover"
+                title="Workshop"
+                lede="Packs for every GameSpice game. Subscribe once and your games load them."
+                actions={
+                    <nav
+                        role="tablist"
+                        className="flex gap-1 rounded-full border border-border bg-surface p-1"
+                    >
+                        {TABS.map(([id, label]) => (
+                            <button
+                                key={id}
+                                type="button"
+                                role="tab"
+                                aria-selected={tab === id}
+                                onClick={() => setTab(id)}
+                                className={`rounded-full px-3 py-1 text-xs font-medium ${
+                                    tab === id
+                                        ? 'bg-accent text-accent-foreground'
+                                        : 'text-muted hover:text-foreground'
+                                }`}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </nav>
+                }
+            />
             {tab === 'browse' && <BrowseTab signedIn={signedIn} />}
             {tab !== 'browse' && resolving && (
                 <p role="status" className="text-sm text-muted">
@@ -192,7 +207,7 @@ function BrowseTab({ signedIn }: { signedIn: boolean }) {
 
     return (
         <section className="flex flex-col gap-3" aria-label="Browse the Workshop">
-            <div className="flex flex-wrap items-end gap-2">
+            <div className="gs-panel flex flex-wrap items-center gap-2 p-2">
                 <label className="relative min-w-48 flex-1">
                     <span className="sr-only">Search the Workshop</span>
                     <FiSearch
@@ -408,6 +423,15 @@ function SubscribedTab() {
         prefs.error,
         unsub.error,
     ].filter((e) => e)
+    const [search, setSearch] = useState('')
+    const [show, setShow] = useState<'all' | 'active' | 'paused'>('all')
+    const all = mine.data?.items ?? []
+    const needle = search.trim().toLowerCase()
+    const shown = all.filter(
+        (it) =>
+            (show === 'all' || it.paused === (show === 'paused')) &&
+            it.name.toLowerCase().includes(needle)
+    )
 
     return (
         <section className="flex flex-col gap-2" aria-label="Subscribed packs">
@@ -427,17 +451,41 @@ function SubscribedTab() {
                 </Button>
             )}
             {mine.data?.items.length === 0 && (
-                <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">
-                    You have no Workshop subscriptions yet. Browse the Workshop and
-                    subscribe to a pack.
-                </p>
+                <EmptyState title="No subscriptions yet">
+                    Browse the Workshop and subscribe to a pack.
+                </EmptyState>
+            )}
+            {all.length > 0 && (
+                <div className="gs-panel flex flex-wrap items-center gap-2 p-2">
+                    <input
+                        type="search"
+                        aria-label="Search your subscriptions"
+                        placeholder="Search your subscriptions"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        className={`${field} min-w-48 flex-1`}
+                    />
+                    <Segmented
+                        label="Show subscriptions"
+                        value={show}
+                        onChange={setShow}
+                        options={[
+                            { value: 'all', label: 'All' },
+                            { value: 'active', label: 'Active' },
+                            { value: 'paused', label: 'Paused', badge: all.filter((it) => it.paused).length },
+                        ]}
+                    />
+                </div>
+            )}
+            {all.length > 0 && shown.length === 0 && (
+                <p className="text-sm text-muted">No subscription matches this view.</p>
             )}
             <ul className={GRID}>
                 {mine.isPending &&
                     Array.from({ length: 4 }, (_, i) => (
                         <PackCardSkeleton key={i} />
                     ))}
-                {mine.data?.items.map((it) => {
+                {shown.map((it) => {
                     const why = unavailableLabel(it)
                     const picked = new Set(it.games.map((g) => g.contentId))
 
@@ -512,14 +560,14 @@ function SubscribedTab() {
                                     </div>
                                     {it.scope === 'listed' && (
                                         <fieldset
-                                            className="flex flex-wrap gap-3 text-xs"
+                                            className="flex flex-wrap gap-1.5 text-xs"
                                             aria-label={`Games for ${it.name}`}
                                         >
                                             {(games.data?.facets.games ?? []).map(
                                                 (g) => (
                                                     <label
                                                         key={g.contentId}
-                                                        className="flex items-center gap-1"
+                                                        className={PILL}
                                                     >
                                                         <input
                                                             type="checkbox"
@@ -573,9 +621,9 @@ function MineTab() {
                 </>
             )}
             {owned.data?.items.length === 0 && (
-                <p className="text-sm text-muted">
+                <EmptyState title="No packs of your own">
                     You have no packs that provide Workshop content.
-                </p>
+                </EmptyState>
             )}
             <ul className={GRID}>
                 {owned.isPending &&
@@ -669,13 +717,13 @@ function OwnedRow({
                     />
                     {compat === 'listed' && (
                         <fieldset
-                            className="flex flex-wrap gap-3 text-xs"
+                            className="flex flex-wrap gap-1.5 text-xs"
                             aria-label={`Games for ${item.name}`}
                         >
                             {choices.map((g) => (
                                 <label
                                     key={g.id}
-                                    className="flex items-center gap-1"
+                                    className={PILL}
                                 >
                                     <input
                                         type="checkbox"

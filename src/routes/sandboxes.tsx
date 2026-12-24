@@ -39,7 +39,7 @@ import type {
     SandboxSpecT,
     StrategyReportT,
 } from '~/lib/ipc/schemas'
-import { SignInPrompt } from '~/components/states'
+import { EmptyState, SignInPrompt } from '~/components/states'
 import { LaunchDialog } from '~/components/launch-dialog'
 import Select from '~/components/select'
 import TextField from '~/components/text-field'
@@ -52,6 +52,8 @@ import { Toggle } from '~/components/form'
 import ConfigEditor from '~/components/config-editor'
 import LocalMods from '~/components/local-mods'
 import { useDropTarget } from '~/components/drop-import'
+import { PageHeader, StatStrip } from '~/components/page'
+import { PageSkeleton } from '~/components/skeleton'
 
 /**
  * **Sandboxes** — a named set of mods, pointed at one game.
@@ -107,6 +109,7 @@ export default function SandboxesRoute() {
     const presetAppId = Number.isInteger(preset) && preset > 0 ? preset : null
     const [creating, setCreating] = useState(presetAppId !== null)
 
+    const [filter, setFilter] = useState('')
     const selectedId = id ? Number(id) : null
 
     const load = useCallback(async () => {
@@ -148,33 +151,42 @@ export default function SandboxesRoute() {
             </div>
         )
 
-    if (loading)
-        return (
-            <div role="status" aria-live="polite">
-                <Empty title="Loading sandboxes…" body="" />
-            </div>
-        )
+    if (loading) return <PageSkeleton />
 
     return (
         <div className="flex flex-col gap-4 p-4">
-            <header className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className="gs-title">Sandboxes</h1>
-                    <p className="text-xs text-muted">
-                        Each one is its own set of mods and its own launch settings.
-                        Switching between them never re-downloads anything.
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    onClick={() => setCreating(true)}
-                    className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm text-accent-foreground"
-                >
-                    <FiPlus className="size-3.5" />
-                    New sandbox
-                </button>
-            </header>
+            <PageHeader
+                eyebrow="Mod profiles"
+                title="Sandboxes"
+                lede="Each one is its own set of mods and its own launch settings. Switching between them never re-downloads anything."
+                actions={
+                    <button
+                        type="button"
+                        onClick={() => setCreating(true)}
+                        className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm text-accent-foreground"
+                    >
+                        <FiPlus className="size-3.5" />
+                        New sandbox
+                    </button>
+                }
+            >
+                {sandboxes.length > 0 && (
+                    <StatStrip
+                        label="Sandbox totals"
+                        stats={[
+                            { label: 'Sandboxes', value: sandboxes.length },
+                            {
+                                label: 'Mods held',
+                                value: sandboxes.reduce((n, s) => n + s.mods.length, 0),
+                            },
+                            {
+                                label: 'Need deploying',
+                                value: sandboxes.filter((s) => s.needsDeploy).length,
+                            },
+                        ]}
+                    />
+                )}
+            </PageHeader>
 
             {error && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -213,13 +225,32 @@ export default function SandboxesRoute() {
                 />
             )}
 
-            <div className="flex flex-col gap-3">
+            <div
+                className={
+                    sandboxes.length > 0
+                        ? 'grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]'
+                        : 'flex flex-col gap-3'
+                }
+            >
                 {sandboxes.length > 0 && (
-                    <nav
-                        aria-label="Your sandboxes"
-                        className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-2"
-                    >
-                        {sandboxes.map((sandbox) => (
+                    <nav aria-label="Your sandboxes" className="flex flex-col gap-2">
+                        {sandboxes.length > 5 && (
+                            <input
+                                type="search"
+                                value={filter}
+                                onChange={(e) => setFilter(e.target.value)}
+                                aria-label="Filter sandboxes"
+                                placeholder="Filter by name or game"
+                                className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs outline-none focus:border-accent"
+                            />
+                        )}
+                        {sandboxes
+                            .filter((s) =>
+                                `${s.name} ${s.appName ?? ''}`
+                                    .toLowerCase()
+                                    .includes(filter.trim().toLowerCase())
+                            )
+                            .map((sandbox) => (
                             <button
                                 key={sandbox.id}
                                 type="button"
@@ -302,11 +333,18 @@ export default function SandboxesRoute() {
                     />
                 ) : (
                     sandboxes.length > 0 && (
-                        <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">
-                            {selectedId !== null
-                                ? 'That sandbox no longer exists. Choose another from the list.'
-                                : 'Choose a sandbox to see what is in it.'}
-                        </div>
+                        <Empty
+                            title={
+                                selectedId !== null
+                                    ? 'That sandbox no longer exists'
+                                    : 'Choose a sandbox'
+                            }
+                            body={
+                                selectedId !== null
+                                    ? 'Choose another from the list.'
+                                    : 'Pick one to see what is in it.'
+                            }
+                        />
                     )
                 )}
             </div>
@@ -1205,7 +1243,7 @@ function SandboxSettings({
 
     return (
         <section className="flex flex-col gap-3 gs-panel p-3">
-            <h2 className="text-sm font-semibold">Settings</h2>
+            <h2 className="gs-eyebrow">Settings</h2>
 
             {error && <Banner tone="danger">{error}</Banner>}
 
@@ -1574,7 +1612,7 @@ function CreateSandbox({
 
     return (
         <section className="flex flex-col gap-3 gs-panel p-4">
-            <h2 className="text-sm font-semibold">New sandbox</h2>
+            <h2 className="gs-eyebrow">New sandbox</h2>
 
             {error && <Banner tone="danger">{error}</Banner>}
 
@@ -1881,14 +1919,7 @@ function useGuarded(onChanged: () => Promise<void>) {
 }
 
 function Empty({ title, body }: { title: string; body: string }) {
-    return (
-        <div className="p-8 text-center">
-            <p className="text-sm font-medium">{title}</p>
-            {body && (
-                <p className="mx-auto mt-1 max-w-md text-xs text-muted">{body}</p>
-            )}
-        </div>
-    )
+    return <EmptyState title={title}>{body}</EmptyState>
 }
 
 /**

@@ -10,7 +10,6 @@ import {
     FiRefreshCw,
     FiServer,
     FiUserMinus,
-    FiUsers,
     FiX,
 } from 'react-icons/fi'
 
@@ -25,6 +24,7 @@ import {
 import { useAuth } from '~/lib/auth/provider'
 import { messageOf } from '~/lib/ipc'
 import InviteToPartyButton from '~/components/party/invite-to-party-button'
+import { PageHeader, Segmented, StatStrip } from '~/components/page'
 
 /**
  * **Friends** — who you play with, where they are, and the party you are in.
@@ -76,8 +76,12 @@ export default function FriendsRoute() {
     return <SignedIn />
 }
 
+type FriendFilterT = 'all' | 'online' | 'inGame'
+
 function SignedIn() {
     const client = useQueryClient()
+    const [search, setSearch] = useState('')
+    const [filter, setFilter] = useState<FriendFilterT>('all')
 
     const friends = useQuery({
         queryKey: ['social', 'friends'],
@@ -105,33 +109,43 @@ function SignedIn() {
     const incoming = requests.data?.incoming ?? []
     const outgoing = requests.data?.outgoing ?? []
     const list = [...(friends.data ?? [])].sort(byPresence)
+    const online = list.filter((f) => f.presence.status !== 'offline')
+    const inGame = list.filter((f) => f.presence.status === 'in_game')
+    const needle = search.trim().toLowerCase()
+    const shown = (
+        filter === 'online' ? online : filter === 'inGame' ? inGame : list
+    ).filter((f) => f.displayName.toLowerCase().includes(needle))
 
     return (
-        <div className="flex flex-col gap-4 p-3">
-            <div className="flex items-center justify-between gap-2">
-                <h1 className="flex items-center gap-2 gs-title">
-                    <FiUsers className="size-4" />
-                    Friends
-                    {list.length > 0 && (
-                        <span className="text-sm font-normal text-muted">
-                            {
-                                list.filter((f) => f.presence.status !== 'offline')
-                                    .length
-                            }{' '}
-                            online of {list.length}
-                        </span>
-                    )}
-                </h1>
-                <button
-                    type="button"
-                    onClick={refresh}
-                    className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:border-accent"
-                >
-                    <FiRefreshCw className="size-3" />
-                    Refresh
-                </button>
-            </div>
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-3 sm:p-4">
+            <PageHeader
+                eyebrow="Social"
+                title="Friends"
+                lede="Who is around, what they are playing, and your party."
+                actions={
+                    <button
+                        type="button"
+                        onClick={refresh}
+                        className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:border-accent"
+                    >
+                        <FiRefreshCw className="size-3" />
+                        Refresh
+                    </button>
+                }
+            >
+                <StatStrip
+                    label="Friends summary"
+                    stats={[
+                        { label: 'Online', value: online.length },
+                        { label: 'In game', value: inGame.length },
+                        { label: 'Friends', value: list.length },
+                        { label: 'Requests', value: incoming.length },
+                    ]}
+                />
+            </PageHeader>
 
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="flex min-w-0 flex-col gap-4 lg:order-2">
             <PartySection party={party.data ?? null} error={party.error} />
 
             {/* Otherwise a drifted schema on these is an empty page, not an error. */}
@@ -162,6 +176,39 @@ function SignedIn() {
                 </Section>
             )}
 
+            {outgoing.length > 0 && (
+                <Section title="Sent">
+                    {outgoing.map((r) => (
+                        <RequestRow key={r.id} request={r} direction="outgoing" />
+                    ))}
+                </Section>
+            )}
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-3 lg:order-1">
+            {list.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <Segmented
+                        label="Show friends"
+                        value={filter}
+                        onChange={setFilter}
+                        options={[
+                            { value: 'all', label: 'All' },
+                            { value: 'online', label: 'Online' },
+                            { value: 'inGame', label: 'In game' },
+                        ]}
+                    />
+                    <input
+                        type="search"
+                        aria-label="Search friends"
+                        placeholder="Search friends"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        className="min-w-0 flex-1 rounded-full border border-border bg-surface px-3 py-1.5 text-xs focus:border-accent"
+                    />
+                </div>
+            )}
+
             <Section title="Friends">
                 {friends.isPending && <SkeletonGrid count={3} />}
                 {friends.error && <Muted>{messageOf(friends.error)}</Muted>}
@@ -171,18 +218,16 @@ function SignedIn() {
                         request from a game.
                     </EmptyState>
                 )}
-                {list.map((friend) => (
+                {list.length > 0 && shown.length === 0 && (
+                    <Muted>No friend matches this view.</Muted>
+                )}
+                {shown.map((friend) => (
                     <FriendRow key={friend.userId} friend={friend} />
                 ))}
             </Section>
 
-            {outgoing.length > 0 && (
-                <Section title="Sent">
-                    {outgoing.map((r) => (
-                        <RequestRow key={r.id} request={r} direction="outgoing" />
-                    ))}
-                </Section>
-            )}
+            </div>
+            </div>
         </div>
     )
 }
@@ -204,10 +249,8 @@ function Section({
 }) {
     return (
         <section className="flex flex-col gap-1.5">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                {title}
-            </h2>
-            <div className="flex flex-col divide-y divide-border rounded-xl border border-border">
+            <h2 className="gs-eyebrow">{title}</h2>
+            <div className="gs-panel flex flex-col divide-y divide-border overflow-hidden">
                 {children}
             </div>
         </section>
@@ -263,7 +306,7 @@ function FriendRow({ friend }: { friend: FriendT }) {
     const p = friend.presence
 
     return (
-        <div className="flex items-center gap-3 p-2.5">
+        <div className="flex flex-wrap items-center gap-3 p-2.5 transition-colors hover:bg-surface-hover">
             <div className="relative">
                 <Avatar name={friend.displayName} url={friend.avatarUrl} />
                 <span

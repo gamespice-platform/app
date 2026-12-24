@@ -5,13 +5,10 @@ import {
     FiActivity,
     FiAward,
     FiBarChart2,
-    FiCalendar,
     FiChevronLeft,
     FiLock,
     FiShoppingBag,
-    FiStar,
     FiTrendingUp,
-    FiZap,
 } from 'react-icons/fi'
 
 import { api } from '~/lib/api/client'
@@ -40,6 +37,7 @@ import {
 import { BTN_PRIMARY } from '~/components/play-center'
 import { Leaderboards } from '~/routes/game'
 import { Empty, ErrorNote, RowSkeleton, Tabs } from '~/routes/store'
+import { PageHeader, Segmented, StatStrip } from '~/components/page'
 
 /**
  * **Stats** — what a member has played across GameSpice: days played, streaks,
@@ -74,14 +72,12 @@ export function StatsRoute() {
     const appOf = (id: number) => apps.data?.apps.find((a) => a.id === id)
 
     return (
-        <div className="flex flex-col gap-6 p-4">
-            <header>
-                <h1 className="gs-title">Stats</h1>
-                <p className="text-xs text-muted">
-                    Your play, game by game: days played, streaks, achievements
-                    and where you rank.
-                </p>
-            </header>
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-3 sm:p-4">
+            <PageHeader
+                eyebrow="Your play"
+                title="Stats"
+                lede="Game by game: days played, streaks, achievements and where you rank."
+            />
 
             {!on && (
                 <Empty icon={<FiLock />} title="Sign in to see your stats">
@@ -137,45 +133,58 @@ function Overview({
                 s.appId === null ? 'var(--border)' : lookFor(app, s.appId).accent,
         }
     })
-    const games = [...data.games].sort(
-        (a, b) =>
-            (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? '') ||
-            b.daysPlayed - a.daysPlayed
-    )
+    const [search, setSearch] = useState('')
+    const [sort, setSort] = useState<'recent' | 'days' | 'achievements'>('recent')
+    const needle = search.trim().toLowerCase()
+    const shown = data.games
+        .filter((g) =>
+            (appOf(g.appId)?.name ?? `Game ${g.appId}`)
+                .toLowerCase()
+                .includes(needle)
+        )
+        .sort((a, b) => {
+            if (sort === 'days') return b.daysPlayed - a.daysPlayed
+            if (sort === 'achievements')
+                return (
+                    (b.achievements?.unlocked ?? 0) -
+                    (a.achievements?.unlocked ?? 0)
+                )
+
+            return (
+                (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? '') ||
+                b.daysPlayed - a.daysPlayed
+            )
+        })
 
     return (
         <>
-            <ul
-                className="grid grid-cols-2 gap-3 lg:grid-cols-4"
-                aria-label="Totals"
-                data-testid="stats-totals"
-            >
-                <Tile
-                    icon={<FiCalendar />}
-                    label="Days played"
-                    value={data.totals.daysPlayed}
-                    hint={`${data.totals.activeDays} distinct days`}
+            <div data-testid="stats-totals">
+                <StatStrip
+                    label="Totals"
+                    stats={[
+                        {
+                            label: 'Days played',
+                            value: data.totals.daysPlayed.toLocaleString('en-US'),
+                            hint: `${data.totals.activeDays} distinct days`,
+                        },
+                        {
+                            label: 'Current streak',
+                            value: `${streak} ${streak === 1 ? 'day' : 'days'}`,
+                            hint: `Best ${best} in 30 days`,
+                        },
+                        {
+                            label: 'Achievements',
+                            value: data.totals.achievements.toLocaleString('en-US'),
+                            hint: `${data.totals.achievementPoints.toLocaleString('en-US')} points`,
+                        },
+                        {
+                            label: 'Games played',
+                            value: data.totals.games.toLocaleString('en-US'),
+                            hint: `${data.games.filter((g) => g.recent.some((v) => v > 0)).length} in the last 30 days`,
+                        },
+                    ]}
                 />
-                <Tile
-                    icon={<FiZap />}
-                    label="Current streak"
-                    value={streak}
-                    hint={`Best ${best} in 30 days`}
-                    unit={streak === 1 ? 'day' : 'days'}
-                />
-                <Tile
-                    icon={<FiAward />}
-                    label="Achievements"
-                    value={data.totals.achievements}
-                    hint={`${data.totals.achievementPoints.toLocaleString('en-US')} points`}
-                />
-                <Tile
-                    icon={<FiStar />}
-                    label="Games played"
-                    value={data.totals.games}
-                    hint={`${data.games.filter((g) => g.recent.some((v) => v > 0)).length} in the last 30 days`}
-                />
-            </ul>
+            </div>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
                 <Panel
@@ -199,9 +208,32 @@ function Overview({
             </div>
 
             <section className="flex flex-col gap-3" aria-label="Games">
-                <h2 className="text-lg font-bold">Games</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="mr-auto text-lg font-bold">Games</h2>
+                    <input
+                        type="search"
+                        aria-label="Search your games"
+                        placeholder="Search your games"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        className="w-48 rounded-full border border-border bg-surface px-3 py-1.5 text-xs focus:border-accent"
+                    />
+                    <Segmented
+                        label="Sort games"
+                        value={sort}
+                        onChange={setSort}
+                        options={[
+                            { value: 'recent', label: 'Recent' },
+                            { value: 'days', label: 'Most days' },
+                            { value: 'achievements', label: 'Achievements' },
+                        ]}
+                    />
+                </div>
+                {shown.length === 0 && (
+                    <p className="text-sm text-muted">No game matches that search.</p>
+                )}
                 <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    {games.map((g, i) => {
+                    {shown.map((g, i) => {
                         const app = appOf(g.appId)
                         const look = lookFor(app, g.appId)
                         const pct = completion(g.achievements)
@@ -525,6 +557,8 @@ function Achievements({
     look: GameLook
     on: boolean
 }) {
+    const [only, setOnly] = useState<'all' | 'unlocked' | 'locked'>('all')
+
     if (!on)
         return <Empty icon={<FiLock />} title="Sign in to see your achievements" />
     if (q.isPending) return <RowSkeleton rows={4} />
@@ -540,6 +574,16 @@ function Achievements({
 
     return (
         <div className="flex flex-col gap-4" data-testid="stats-achievements">
+            <Segmented
+                label="Show achievements"
+                value={only}
+                onChange={setOnly}
+                options={[
+                    { value: 'all', label: 'All' },
+                    { value: 'unlocked', label: 'Unlocked' },
+                    { value: 'locked', label: 'Still to get' },
+                ]}
+            />
             <p className="text-sm text-muted">
                 <b className="text-foreground">{unlocked.length}</b> of{' '}
                 {unlocked.length + locked.length} unlocked ·{' '}
@@ -547,7 +591,7 @@ function Achievements({
                 points
             </p>
             <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                {unlocked.map((a) => (
+                {(only === 'locked' ? [] : unlocked).map((a) => (
                     <AchRow
                         key={a.key}
                         look={look}
@@ -559,7 +603,7 @@ function Achievements({
                         meta={`Unlocked ${new Date(a.unlockedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}
                     />
                 ))}
-                {locked.map((a) => (
+                {(only === 'unlocked' ? [] : locked).map((a) => (
                     <AchRow
                         key={a.key}
                         look={look}
@@ -637,38 +681,6 @@ function AchRow({
     )
 }
 
-function Tile({
-    icon,
-    label,
-    value,
-    hint,
-    unit,
-}: {
-    icon: ReactNode
-    label: string
-    value: number
-    hint: string
-    unit?: string
-}) {
-    return (
-        <li className="gs-rise flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4">
-            <span className="flex items-center gap-1.5 text-xs text-muted">
-                <span className="text-accent">{icon}</span>
-                {label}
-            </span>
-            <span className="text-3xl font-extrabold tabular-nums">
-                {value.toLocaleString('en-US')}
-                {unit && (
-                    <span className="ml-1 text-sm font-semibold text-muted">
-                        {unit}
-                    </span>
-                )}
-            </span>
-            <span className="text-[11px] text-muted">{hint}</span>
-        </li>
-    )
-}
-
 function Panel({
     title,
     icon,
@@ -682,9 +694,9 @@ function Panel({
 }) {
     return (
         <section
-            className={`flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 md:p-5 ${className}`}
+            className={`gs-panel flex min-w-0 flex-col gap-4 p-4 md:p-5 ${className}`}
         >
-            <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+            <h2 className="gs-eyebrow flex items-center gap-1.5">
                 <span className="text-accent">{icon}</span>
                 {title}
             </h2>

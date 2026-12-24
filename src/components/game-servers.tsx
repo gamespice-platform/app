@@ -6,6 +6,7 @@ import type { BrowseSortT } from '~/lib/api/contract'
 import { api } from '~/lib/api/client'
 import { messageOf } from '~/lib/ipc'
 import ServerTable from '~/components/server-table'
+import { SkeletonRows } from '~/components/skeleton'
 
 /**
  * Live servers of one GameSpice game, inline.
@@ -46,7 +47,7 @@ export default function GameServers({ appIds, limit = 12 }: { appIds: number[]; 
                     All servers
                 </Link>
             </div>
-            {list.isPending && appIds.length > 0 && <p className="text-sm text-muted">Loading servers…</p>}
+            {list.isPending && appIds.length > 0 && <SkeletonRows count={4} />}
             {list.isError && (
                 <p role="alert" className="text-sm text-danger">
                     {messageOf(list.error)}

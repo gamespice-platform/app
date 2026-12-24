@@ -38,3 +38,30 @@ export function SkeletonGrid({
         </div>
     )
 }
+
+/** Stacked placeholder rows for a list or a pane that is still loading. */
+export function SkeletonRows({
+    count = 4,
+    className = '',
+}: {
+    count?: number
+    className?: string
+}) {
+    return (
+        <div role="status" aria-label="Loading" className={`flex flex-col gap-2 ${className}`}>
+            {Array.from({ length: count }, (_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+            ))}
+        </div>
+    )
+}
+
+/** A whole screen that has nothing to show yet: a heading block, then rows. */
+export function PageSkeleton() {
+    return (
+        <div className="flex flex-col gap-4 p-4">
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <SkeletonRows count={5} />
+        </div>
+    )
+}

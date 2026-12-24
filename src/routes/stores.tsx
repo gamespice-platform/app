@@ -3,7 +3,6 @@ import {
     FiAlertTriangle,
     FiEdit2,
     FiFolder,
-    FiHardDrive,
     FiPlus,
     FiRefreshCw,
     FiStar,
@@ -16,6 +15,8 @@ import { isIpcError } from '~/lib/ipc'
 import { ipc } from '~/lib/ipc/commands'
 import type { StoreKindT, StoreT } from '~/lib/ipc/schemas'
 import { canBeDefault, storeNameProblem, usageFraction } from '~/lib/stores/logic'
+import { PageHeader, StatStrip } from '~/components/page'
+import { EmptyState } from '~/components/states'
 
 /**
  * **Stores**: named folders downloads and installs can live in.
@@ -58,26 +59,41 @@ export default function StoresRoute() {
     }
 
     return (
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4">
-            <header className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1 basis-64">
-                    <h1 className="gs-title">Stores</h1>
-                    <p className="mt-1 text-sm text-muted">
-                        Named folders for downloads and installs. Permanent
-                        stores are kept; temporary ones are emptied when the app
-                        closes.
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    onClick={() => setCreating(true)}
-                    className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                    <FiPlus aria-hidden className="h-4 w-4" />
-                    Create store
-                </button>
-            </header>
+        <div className="flex w-full flex-col gap-4 p-4">
+            <PageHeader
+                eyebrow="Disk space"
+                title="Stores"
+                lede="Named folders for downloads and installs. Permanent stores are kept; temporary ones are emptied when the app closes."
+                actions={
+                    <button
+                        type="button"
+                        onClick={() => setCreating(true)}
+                        className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                        <FiPlus aria-hidden className="h-4 w-4" />
+                        Create store
+                    </button>
+                }
+            >
+                {stores?.length ? (
+                    <StatStrip
+                        label="Store totals"
+                        stats={[
+                            { label: 'Stores', value: stores.length },
+                            {
+                                label: 'Space used',
+                                value: `${formatBytes(stores.reduce((n, s) => n + s.usedBytes, 0))}${
+                                    stores.some((s) => s.usedTruncated) ? '+' : ''
+                                }`,
+                            },
+                            {
+                                label: 'Default',
+                                value: stores.find((s) => s.isDefault)?.name ?? 'None',
+                            },
+                        ]}
+                    />
+                ) : null}
+            </PageHeader>
 
             {error ? (
                 <p
@@ -111,14 +127,11 @@ export default function StoresRoute() {
                     </div>
                 )
             ) : stores.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border p-8 text-center">
-                    <FiHardDrive aria-hidden className="h-6 w-6 text-muted" />
-                    <p className="max-w-sm text-sm text-muted">
-                        No stores yet. Create one to choose where downloads go.
-                    </p>
-                </div>
+                <EmptyState title="No stores yet">
+                    Create one to choose where downloads go.
+                </EmptyState>
             ) : (
-                <ul className="flex flex-col gap-3" aria-label="Stores">
+                <ul className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3" aria-label="Stores">
                     {stores.map((store) => (
                         <StoreCard
                             key={store.id}
@@ -202,8 +215,8 @@ function StoreCard({
 
     return (
         <li
-            className={`rounded-xl border bg-surface p-3 ${
-                store.exists ? 'border-border' : 'border-danger/50'
+            className={`gs-card flex flex-col p-4 ${
+                store.exists ? (store.isDefault ? 'border-accent' : '') : 'border-danger/50'
             }`}
         >
             <div className="flex flex-wrap items-center gap-2">
@@ -245,7 +258,7 @@ function StoreCard({
                 </p>
             )}
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-auto flex flex-wrap gap-2 pt-3">
                 {canBeDefault(store) ? (
                     <CardButton onClick={onDefault} icon={<FiStar aria-hidden className="h-3 w-3" />}>
                         Set as default

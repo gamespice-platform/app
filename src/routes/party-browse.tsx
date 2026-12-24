@@ -20,6 +20,7 @@ import { useAuth } from '~/lib/auth/provider'
 import { messageOf } from '~/lib/ipc'
 import { moderationRequest, stageLabel, typeLabel, type ModerationFlagsT } from '~/lib/party/logic'
 import { usePartyMine } from '~/lib/party/use-party'
+import { SkeletonRows } from '~/components/skeleton'
 
 /**
  * **Find a party** — browse open parties, join one, queue your own party in the
@@ -83,7 +84,7 @@ export default function PartyBrowseRoute() {
                         <LoadError title="Could not load parties" detail={messageOf(browse.error)} onRetry={() => void browse.refetch()} />
                     )
                 ) : browse.isPending ? (
-                    <p className="p-3 text-xs text-muted">Loading…</p>
+                    <SkeletonRows count={4} className="p-3" />
                 ) : unique.length === 0 ? (
                     <div className="p-3">
                         <EmptyState title="No open parties right now" />

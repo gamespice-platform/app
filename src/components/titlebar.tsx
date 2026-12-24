@@ -5,6 +5,8 @@ import { FiMaximize2, FiMinimize2, FiMinus, FiX } from 'react-icons/fi'
 import { GsLogo } from './gs-logo'
 import { useApiEnv } from '~/lib/api/env'
 import { usePlatform } from '~/lib/hooks/use-platform'
+import { useLocation } from 'react-router-dom'
+import { JUMP_TARGETS, screenFor } from '~/lib/jump'
 
 /**
  * The app's own window frame.
@@ -199,6 +201,8 @@ function ApiBaseBadge() {
 
 export default function Titlebar({ title }: { title: string }) {
     const platform = usePlatform()
+    const { pathname } = useLocation()
+    const screen = screenFor(JUMP_TARGETS, pathname)
     const [maximized, setMaximized] = useState(false)
 
     /*
@@ -257,7 +261,11 @@ export default function Titlebar({ title }: { title: string }) {
     return (
         <header
             data-tauri-drag-region
-            onDoubleClick={() => void win.toggleMaximize()}
+            onDoubleClick={(e) => {
+                // A fast second click on a window button is not a title-bar double-click.
+                if (e.target instanceof Element && e.target.closest('.no-drag')) return
+                void win.toggleMaximize()
+            }}
             className="flex h-8 shrink-0 items-stretch justify-between border-b border-app-chrome-border bg-app-chrome select-none"
         >
             {macos && controls}
@@ -274,6 +282,11 @@ export default function Titlebar({ title }: { title: string }) {
                 >
                     {title}
                 </span>
+                {screen && (
+                    <span data-tauri-drag-region className="ml-2 truncate border-l border-border pl-2">
+                        {screen.label}
+                    </span>
+                )}
 
                 <ApiBaseBadge />
             </div>

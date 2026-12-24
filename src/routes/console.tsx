@@ -7,7 +7,7 @@ import {
     useState,
     useSyncExternalStore,
 } from 'react'
-import { FiCopy, FiSlash, FiSquare, FiTerminal, FiTrash2 } from 'react-icons/fi'
+import { FiCopy, FiSquare, FiTerminal, FiTrash2 } from 'react-icons/fi'
 
 import { ipc } from '~/lib/ipc/commands'
 import type { ConsoleProbeT } from '~/lib/ipc/schemas'
@@ -20,6 +20,9 @@ import {
 } from '~/lib/console/history'
 import { consoleStore } from '~/lib/console/store'
 import { plainText, type Line, type Tone } from '~/lib/console/transcript'
+import { PageHeader } from '~/components/page'
+import { PageSkeleton } from '~/components/skeleton'
+import { EmptyState } from '~/components/states'
 
 /**
  * **Console** - the TMC command-line tool, inside the app.
@@ -105,7 +108,7 @@ export default function ConsoleRoute() {
         }
     }, [])
 
-    if (probe.state === 'loading') return null
+    if (probe.state === 'loading') return <PageSkeleton />
 
     if (probe.state === 'unavailable') {
         return (
@@ -136,13 +139,9 @@ export default function ConsoleRoute() {
 
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
     return (
-        <div className="flex flex-col gap-2 p-4">
-            <h1 className="gs-title">Console</h1>
-            <div className="rounded-xl border border-dashed border-border p-8 text-center">
-                <FiSlash aria-hidden className="mx-auto size-6 text-muted" />
-                <p className="mt-2 text-sm">{title}</p>
-                <p className="mx-auto mt-1 max-w-md text-xs text-muted">{children}</p>
-            </div>
+        <div className="flex flex-col gap-4 p-4">
+            <PageHeader eyebrow="tmc" title="Console" />
+            <EmptyState title={title}>{children}</EmptyState>
         </div>
     )
 }
@@ -266,51 +265,68 @@ function Terminal({ info }: { info: ConsoleProbeT }) {
 
     return (
         <div className="flex h-full min-h-0 flex-col gap-3 p-4">
-            <header className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className="gs-title">Console</h1>
-                    <p className="selectable text-xs text-muted">
+            <PageHeader
+                eyebrow="tmc"
+                title="Console"
+                lede={
+                    <span className="selectable text-xs">
                         {info.version ?? 'tmc'}
                         {info.source === 'bundled'
                             ? ' - built in'
                             : info.path
                               ? ` - ${info.path}`
                               : ''}
-                        {info.signedIn
-                            ? ' - signed in as you'
-                            : ' - using your tmc profiles'}
-                    </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    {running && (
+                        {info.signedIn ? ' - signed in as you' : ' - using your tmc profiles'}
+                    </span>
+                }
+                actions={
+                    <>
+                        {running && (
+                            <button
+                                type="button"
+                                onClick={() => void consoleStore.stop()}
+                                className="flex items-center gap-1.5 rounded-lg border border-danger/50 px-3 py-1.5 text-sm text-danger"
+                            >
+                                <FiSquare className="size-3.5" />
+                                Stop
+                            </button>
+                        )}
                         <button
                             type="button"
-                            onClick={() => void consoleStore.stop()}
-                            className="flex items-center gap-1.5 rounded-lg border border-danger/50 px-3 py-1.5 text-sm text-danger"
+                            onClick={() => void copyAll()}
+                            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm hover:border-accent"
                         >
-                            <FiSquare className="size-3.5" />
-                            Stop
+                            <FiCopy className="size-3.5" />
+                            {copied ? 'Copied' : 'Copy'}
                         </button>
-                    )}
+                        <button
+                            type="button"
+                            onClick={() => consoleStore.clear()}
+                            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm hover:border-accent"
+                        >
+                            <FiTrash2 className="size-3.5" />
+                            Clear
+                        </button>
+                    </>
+                }
+            />
+
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Example commands">
+                {['help', 'mod list --mine', 'auth status'].map((c) => (
                     <button
+                        key={c}
                         type="button"
-                        onClick={() => void copyAll()}
-                        className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm hover:border-accent"
+                        disabled={running !== null}
+                        onClick={() => {
+                            setText(c)
+                            input.current?.focus()
+                        }}
+                        className="rounded-full border border-border bg-surface px-3 py-1 font-mono text-[11px] text-muted hover:border-accent hover:text-foreground disabled:opacity-40"
                     >
-                        <FiCopy className="size-3.5" />
-                        {copied ? 'Copied' : 'Copy'}
+                        {c}
                     </button>
-                    <button
-                        type="button"
-                        onClick={() => consoleStore.clear()}
-                        className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm hover:border-accent"
-                    >
-                        <FiTrash2 className="size-3.5" />
-                        Clear
-                    </button>
-                </div>
-            </header>
+                ))}
+            </div>
 
             <div
                 className="flex min-h-[20rem] flex-1 flex-col overflow-hidden gs-panel"

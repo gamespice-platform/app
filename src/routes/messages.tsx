@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { FiArrowLeft, FiSlash } from 'react-icons/fi'
+import { FiArrowLeft, FiMessageSquare, FiSlash } from 'react-icons/fi'
 
 import { ChatUnavailable } from '~/components/chat/unavailable'
 import { DmComposer } from '~/components/chat/dm-composer'
@@ -19,6 +19,8 @@ import {
 } from '~/lib/chat/chat-logic'
 import { useChatConversation, useChatRequestCount, useChatThread, useChatThreads } from '~/lib/chat/use-chat'
 import { messageOf } from '~/lib/ipc'
+import { PageHeader } from '~/components/page'
+import { SkeletonRows } from '~/components/skeleton'
 
 /**
  * **Messages** — direct messages, the same threads the website shows.
@@ -32,8 +34,8 @@ export default function MessagesRoute() {
 
     if (status !== 'signedIn')
         return (
-            <div className="flex flex-col gap-3 p-3">
-                <h1 className="gs-title">Messages</h1>
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-3 sm:p-4">
+                <PageHeader eyebrow="Social" title="Messages" />
                 <SignInPrompt>Sign in to read and send messages.</SignInPrompt>
             </div>
         )
@@ -48,6 +50,7 @@ function SignedIn() {
     const [search] = useSearchParams()
     const to = search.get('to')
     const [folder, setFolder] = useState<FolderT>('inbox')
+    const [filter, setFilter] = useState('')
     const threads = useChatThreads({ folder })
     // The tab badge is the count endpoint; the requests list itself is only polled
     // while that folder is showing (`threads`), never twice.
@@ -68,14 +71,17 @@ function SignedIn() {
 
     return (
         <div className="flex h-full min-h-0 flex-col gap-2 p-3">
-            <h1 className="gs-title">Messages</h1>
+            <div className="flex flex-wrap items-baseline gap-x-3">
+                <h1 className="gs-title">Messages</h1>
+                <p className="text-xs text-muted">The same conversations as on the website.</p>
+            </div>
 
             <div className="flex min-h-0 flex-1 gap-3">
                 <aside
                     aria-label="Conversations"
                     className={`flex min-h-0 w-full flex-col overflow-hidden gs-panel min-[860px]:w-80 min-[860px]:shrink-0 ${open ? 'hidden min-[860px]:flex' : ''}`}
                 >
-                    <div role="tablist" className="flex border-b border-border">
+                    <div role="tablist" className="m-2 flex gap-1 rounded-full border border-border p-1">
                         {(['inbox', 'requests'] as const).map((f) => (
                             <button
                                 key={f}
@@ -83,13 +89,27 @@ function SignedIn() {
                                 role="tab"
                                 aria-selected={folder === f}
                                 onClick={() => setFolder(f)}
-                                className={`flex-1 px-3 py-2 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${folder === f ? 'border-b-2 border-accent text-accent' : 'text-muted hover:text-foreground'}`}
+                                className={`flex-1 rounded-full px-3 py-1 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${folder === f ? 'bg-accent text-accent-foreground' : 'text-muted hover:text-foreground'}`}
                             >
                                 {f === 'inbox' ? 'Inbox' : `Requests${requestCount ? ` (${requestCount})` : ''}`}
                             </button>
                         ))}
                     </div>
-                    <ThreadList key={folder} folder={folder} state={threads} activeId={chatId ?? null} />
+                    <input
+                        type="search"
+                        aria-label="Filter conversations"
+                        placeholder="Filter conversations"
+                        value={filter}
+                        onChange={(e) => setFilter(e.target.value)}
+                        className="mx-2 mb-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs focus:border-accent"
+                    />
+                    <ThreadList
+                        key={folder}
+                        folder={folder}
+                        state={threads}
+                        activeId={chatId ?? null}
+                        filter={filter}
+                    />
                 </aside>
 
                 <section
@@ -101,7 +121,10 @@ function SignedIn() {
                     ) : to ? (
                         <Draft key={to} toUserId={to} />
                     ) : (
-                        <p className="m-auto p-6 text-sm text-muted">Pick a conversation.</p>
+                        <div className="m-auto flex flex-col items-center gap-2 p-6 text-center">
+                            <FiMessageSquare aria-hidden className="size-8 text-accent" />
+                            <p className="text-sm text-muted">Pick a conversation.</p>
+                        </div>
                     )}
                 </section>
             </div>
@@ -113,7 +136,9 @@ function ThreadList({
     folder,
     state,
     activeId,
+    filter,
 }: {
+    filter: string
     folder: FolderT
     state: ReturnType<typeof useChatThreads>
     activeId: string | null
@@ -158,7 +183,7 @@ function ThreadList({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [state.data, folder, pages])
 
-    if (state.loading) return <p className="p-4 text-xs text-muted">Loading…</p>
+    if (state.loading) return <SkeletonRows count={6} className="p-4" />
     if (state.error)
         return (
             <div className="p-2">
@@ -182,15 +207,32 @@ function ThreadList({
             </div>
         )
 
+    // A filter over what is loaded; "Load more" still pages the whole folder.
+    const needle = filter.trim().toLowerCase()
+    const shown = items.filter(
+        (t) =>
+            threadTitle(t).toLowerCase().includes(needle) ||
+            (t.preview ?? '').toLowerCase().includes(needle)
+    )
+
     return (
         <ul className="min-h-0 flex-1 overflow-auto">
-            {items.map((t) => (
+            {shown.length === 0 && (
+                <li className="p-3 text-xs text-muted">No loaded conversation matches.</li>
+            )}
+            {shown.map((t) => (
                 <li key={t.id}>
                     <Link
                         to={`/messages/${encodeURIComponent(t.id)}`}
                         aria-current={t.id === activeId ? 'page' : undefined}
                         className={`flex items-center gap-2 border-b border-border px-3 py-2.5 hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${t.id === activeId ? 'bg-surface-hover' : ''}`}
                     >
+                        <span
+                            aria-hidden
+                            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-xs font-semibold"
+                        >
+                            {threadTitle(t).slice(0, 1).toUpperCase()}
+                        </span>
                         <span className="min-w-0 flex-1">
                             <span className={`block truncate text-sm ${t.unread > 0 ? 'font-semibold' : ''}`}>{threadTitle(t)}</span>
                             <span className="block truncate text-[11px] text-muted">{t.preview ?? 'No messages'}</span>
@@ -356,7 +398,7 @@ function Conversation({
                         Load earlier messages
                     </button>
                 )}
-                {convo.loading && count === 0 && <p className="text-xs text-muted">Loading…</p>}
+                {convo.loading && count === 0 && <SkeletonRows count={3} />}
                 {convo.error && <LoadError title="Could not load this conversation" detail={messageOf(convo.error)} onRetry={() => void convo.refresh()} />}
 
                 <ul className="flex flex-col gap-1">

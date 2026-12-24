@@ -40,6 +40,7 @@ import {
 import Select from '~/components/select'
 import { GameIcon } from '~/components/game-icon'
 import { ItemThumb } from '~/components/item-thumb'
+import { PageHeader, StatStrip } from '~/components/page'
 
 /**
  * **Library → Mods** (`/installed-mods`): every mod on this device, per game,
@@ -118,26 +119,33 @@ export default function InstalledModsRoute() {
     const updates = all.filter((r) => r.update).length
 
     return (
-        <div className="flex flex-col gap-3 p-3">
-            <header className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                    <h1 className="gs-title">Mods</h1>
-                    <p className="text-xs text-muted">
-                        Every mod installed on this device, for each game: the ones you subscribed to and the ones
-                        you imported.
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    disabled={loading || status !== 'signedIn'}
-                    onClick={() => void sync(true)}
-                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs disabled:opacity-50"
-                >
-                    <FiRefreshCw className={loading ? 'size-3.5 animate-spin' : 'size-3.5'} />
-                    Check for updates
-                </button>
-            </header>
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 p-3 sm:p-4">
+            <PageHeader
+                eyebrow="Library"
+                title="Mods"
+                lede="Every mod installed on this device, for each game: the ones you subscribed to and the ones you imported."
+                actions={
+                    <button
+                        type="button"
+                        disabled={loading || status !== 'signedIn'}
+                        onClick={() => void sync(true)}
+                        className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs hover:border-accent disabled:opacity-50"
+                    >
+                        <FiRefreshCw className={loading ? 'size-3.5 animate-spin' : 'size-3.5'} />
+                        Check for updates
+                    </button>
+                }
+            >
+                <StatStrip
+                    label="Mod summary"
+                    stats={[
+                        { label: 'Mods', value: all.length },
+                        { label: 'Enabled', value: all.filter((r) => r.enabled).length },
+                        { label: 'Updates', value: updates },
+                        { label: 'On disk', value: formatBytes(all.reduce((n, r) => n + (r.bytes ?? 0), 0)) },
+                    ]}
+                />
+            </PageHeader>
 
             {syncError || locals.error ? (
                 <p className="flex items-start gap-2 rounded-lg border border-danger/40 bg-danger/10 p-2 text-xs text-danger">
@@ -146,7 +154,7 @@ export default function InstalledModsRoute() {
                 </p>
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="gs-panel flex flex-wrap items-center gap-2 p-2">
                 <div className="relative min-w-48 flex-1">
                     <FiSearch className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
                     <input
@@ -215,9 +223,9 @@ export default function InstalledModsRoute() {
                 {shown.length} of {all.length} mods
             </p>
 
-            <div className="rounded-xl border border-border">
+            <div className="flex flex-col gap-2">
                 {shown.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 p-8 text-center">
+                    <div className="gs-empty flex flex-col items-center gap-2 p-8 text-center">
                         <FiBox className="size-6 text-muted" />
                         <p className="text-sm">
                             {all.length === 0 ? 'No mods installed on this device yet.' : 'Nothing matches these filters.'}
@@ -295,8 +303,8 @@ function ModLine({ row, onLocalChange }: { row: ModRow; onLocalChange: () => voi
     ].filter(Boolean)
 
     return (
-        <div className="flex flex-wrap items-start gap-3 border-b border-border px-3 py-3 last:border-b-0">
-            <ItemThumb image={sub?.image ?? null} kind={sub ? row.kind : 'local'} />
+        <div className="gs-card flex flex-wrap items-start gap-3 p-3">
+            <ItemThumb image={sub?.image ?? null} kind={sub ? row.kind : 'local'} size="lg" />
 
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">

@@ -19,6 +19,7 @@ import type { RconHistoryT, RconServerT } from '~/lib/ipc/schemas'
 import Select from '~/components/select'
 import { GameIcon } from '~/components/game-icon'
 import { api } from '~/lib/api/client'
+import { PageHeader, StatStrip } from '~/components/page'
 
 /**
  * **RCON** — a console for a server you administer.
@@ -101,29 +102,43 @@ export default function RconRoute() {
         }
     }, [load])
 
+    const [filter, setFilter] = useState('')
     const selected = servers.find((s) => s.id === selectedId) ?? null
 
     return (
         <div className="flex flex-col gap-4 p-4">
-            <header className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className="gs-title">RCON</h1>
-                    <p className="text-xs text-muted">
-                        Run commands on servers you administer. Passwords are
-                        encrypted on this device and never sent to The Modding
-                        Community.
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    onClick={() => setAdding(true)}
-                    className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm text-accent-foreground"
-                >
-                    <FiPlus className="size-3.5" />
-                    Add a server
-                </button>
-            </header>
+            <PageHeader
+                eyebrow="Server administration"
+                title="RCON"
+                lede="Run commands on servers you administer. Passwords are encrypted on this device and never sent to The Modding Community."
+                actions={
+                    <button
+                        type="button"
+                        onClick={() => setAdding(true)}
+                        className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm text-accent-foreground"
+                    >
+                        <FiPlus className="size-3.5" />
+                        Add a server
+                    </button>
+                }
+            >
+                {servers.length > 0 && (
+                    <StatStrip
+                        label="Saved servers"
+                        stats={[
+                            { label: 'Servers', value: servers.length },
+                            {
+                                label: 'Ready to connect',
+                                value: servers.filter((s) => s.hasPassword).length,
+                            },
+                            {
+                                label: 'Linked to TMC',
+                                value: servers.filter((s) => s.serverId !== null).length,
+                            },
+                        ]}
+                    />
+                )}
+            </PageHeader>
 
             {error && (
                 <p className="selectable rounded-lg border border-danger/50 px-3 py-2 text-xs text-danger">
@@ -154,7 +169,24 @@ export default function RconRoute() {
             <div className="grid gap-3 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
                 {servers.length > 0 && (
                     <nav className="flex flex-col gap-3">
-                        {groupByGame(servers, games).map((group) => (
+                        {servers.length > 5 && (
+                            <input
+                                type="search"
+                                value={filter}
+                                onChange={(e) => setFilter(e.target.value)}
+                                aria-label="Filter saved servers"
+                                placeholder="Filter by name or address"
+                                className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs outline-none focus:border-accent"
+                            />
+                        )}
+                        {groupByGame(
+                            servers.filter((s) =>
+                                `${s.name} ${s.host}:${s.port}`
+                                    .toLowerCase()
+                                    .includes(filter.trim().toLowerCase())
+                            ),
+                            games
+                        ).map((group) => (
                             <div key={group.key} className="flex flex-col gap-1.5">
                                 <p className="flex items-center gap-1.5 px-1 text-[0.65rem] font-semibold uppercase tracking-wider text-muted">
                                     {group.game && (
@@ -224,9 +256,9 @@ export default function RconRoute() {
                     />
                 ) : (
                     servers.length > 0 && (
-                        <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">
-                            Choose a server to open its console.
-                        </div>
+                        <EmptyState title="Choose a server">
+                            Pick one on the left to open its console.
+                        </EmptyState>
                     )
                 )}
             </div>
@@ -505,7 +537,7 @@ export function Console({
                 </p>
             )}
 
-            <div className="flex h-[26rem] flex-col overflow-hidden rounded-xl border border-border bg-surface-secondary">
+            <div className="flex h-[30rem] flex-col overflow-hidden rounded-xl border border-border bg-surface-secondary">
                 <div className="flex-1 overflow-y-auto p-3 font-mono text-xs">
                     {lines.length === 0 && (
                         <p className="text-muted">
@@ -537,6 +569,27 @@ export function Console({
                     ))}
 
                     <div ref={bottom} />
+                </div>
+
+                <div
+                    role="group"
+                    aria-label="Common commands"
+                    className="flex flex-wrap gap-1.5 border-t border-border p-2"
+                >
+                    {(server.protocol === 'frostbite'
+                        ? ['serverInfo', 'admin.listPlayers all', 'help']
+                        : ['status', 'users', 'maps *', 'help']
+                    ).map((c) => (
+                        <button
+                            key={c}
+                            type="button"
+                            disabled={!server.hasPassword}
+                            onClick={() => setCommand(c)}
+                            className="rounded-full border border-border px-2.5 py-0.5 font-mono text-[11px] text-muted hover:border-accent hover:text-foreground disabled:opacity-40"
+                        >
+                            {c}
+                        </button>
+                    ))}
                 </div>
 
                 <form
@@ -801,7 +854,7 @@ export function ServerForm({
                 void submit()
             }}
         >
-            <h2 className="text-sm font-semibold">
+            <h2 className="gs-eyebrow">
                 {server ? 'Edit server' : 'Add a server'}
             </h2>
 

@@ -21,6 +21,7 @@ import { FiBox, FiHardDrive, FiImage, FiLayers } from 'react-icons/fi'
 const SIZES = {
     sm: 'h-6 w-6 rounded text-[10px]',
     md: 'h-9 w-9 rounded-md text-xs',
+    lg: 'h-14 w-14 rounded-lg text-sm',
 } as const
 
 export function ItemThumb({

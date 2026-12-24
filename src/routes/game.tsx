@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Skeleton } from '~/components/skeleton'
+import { Skeleton, SkeletonRows } from '~/components/skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
@@ -205,7 +205,7 @@ function TopServers({ appId }: { appId: number }) {
                 </Link>
             }
         >
-            {servers.isPending && <p className="text-xs text-muted">Loading…</p>}
+            {servers.isPending && <SkeletonRows count={3} />}
             {servers.error && (
                 <p className="text-xs text-danger">{messageOf(servers.error)}</p>
             )}
@@ -365,7 +365,7 @@ export function Leaderboards({ appId }: { appId: number }) {
                     )}
 
                     {top.isFetching && !top.data && (
-                        <p className="text-xs text-muted">Loading…</p>
+                        <SkeletonRows count={3} />
                     )}
                     {top.error && (
                         <p className="text-xs text-danger">

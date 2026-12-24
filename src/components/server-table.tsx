@@ -276,11 +276,11 @@ export default function ServerTable({
          * pinned to the page scroller, because a horizontal scroll container
          * is also a vertical one.
          */
-        <div className="rounded-xl border border-border">
+        <div className="rounded-2xl border border-border bg-surface shadow-sm">
             <div
                 ref={scroller}
                 onScroll={() => syncBar(scroller.current, bar.current)}
-                className="overflow-x-auto rounded-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="overflow-x-auto rounded-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
                 <table
                     ref={tableEl}
@@ -390,7 +390,7 @@ export default function ServerTable({
                 ref={bar}
                 hidden={!overflowing}
                 onScroll={() => syncBar(bar.current, scroller.current)}
-                className="sticky bottom-0 z-20 overflow-x-auto overflow-y-hidden rounded-b-xl bg-background/90"
+                className="sticky bottom-0 z-20 overflow-x-auto overflow-y-hidden rounded-b-2xl bg-background/90"
             >
                 <div style={{ width: scrollWidth, height: 1 }} />
             </div>

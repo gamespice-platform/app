@@ -22,6 +22,8 @@ import { ItemThumb } from '~/components/item-thumb'
 import { useLibrary } from '~/lib/library/provider'
 import { downloadInfo } from '~/lib/download-info'
 import SpeedGraph from '~/components/speed-graph'
+import { PageHeader, StatStrip } from '~/components/page'
+import { EmptyState } from '~/components/states'
 
 /**
  * The download queue.
@@ -77,47 +79,48 @@ export default function DownloadsRoute() {
     )
 
     return (
-        <div className="flex flex-col gap-4 p-4">
-            <header className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className="gs-title">Downloads</h1>
-                    <p className="text-xs text-muted">
-                        {active.length === 0
-                            ? 'Nothing in the queue.'
-                            : `${active.length} in the queue · ${formatSpeed(
-                                  queue.speedBps
-                              )}${
-                                  remaining > 0
-                                      ? ` · ${formatBytes(remaining)} to go`
-                                      : ''
-                              }`}
-                    </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted">Speed limit</span>
-                    <Select
-                        label="Global download speed limit"
-                        value={String(queue.limitBps ?? 0)}
-                        onChange={(next) =>
-                            void queue.setGlobalLimit(
-                                Number(next) > 0 ? Number(next) : null
-                            )
-                        }
-                        options={LIMITS}
-                    />
-                </div>
-            </header>
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 sm:p-4">
+            <PageHeader
+                eyebrow="Library"
+                title="Downloads"
+                lede="Installs and sandbox files queue here. Pause, reorder and throttle them in place."
+                actions={
+                    <>
+                        <span className="text-xs text-muted">Speed limit</span>
+                        <Select
+                            label="Global download speed limit"
+                            value={String(queue.limitBps ?? 0)}
+                            onChange={(next) =>
+                                void queue.setGlobalLimit(
+                                    Number(next) > 0 ? Number(next) : null
+                                )
+                            }
+                            options={LIMITS}
+                        />
+                    </>
+                }
+            >
+                <StatStrip
+                    label="Queue summary"
+                    stats={[
+                        { label: 'In the queue', value: active.length },
+                        {
+                            label: 'Speed',
+                            value: active.length > 0 ? formatSpeed(queue.speedBps) : '–',
+                        },
+                        {
+                            label: 'To go',
+                            value: remaining > 0 ? formatBytes(remaining) : '–',
+                        },
+                        { label: 'Finished', value: finished.length },
+                    ]}
+                />
+            </PageHeader>
 
             {active.length === 0 && finished.length === 0 && (
-                <div className="rounded-xl border border-dashed border-border p-8 text-center">
-                    <p className="text-sm">Nothing has been downloaded yet.</p>
-                    <p className="mt-1 text-xs text-muted">
-                        Files queue up here when you install a mod or stage a
-                        sandbox. You can pause, reorder and throttle them without
-                        leaving this screen.
-                    </p>
-                </div>
+                <EmptyState title="Nothing has been downloaded yet">
+                    Files queue up here when you install a mod or stage a sandbox.
+                </EmptyState>
             )}
 
             {active.length > 0 && (
@@ -182,9 +185,7 @@ function DownloadCard({ download }: { download: DownloadT }) {
 
     return (
         <article
-            className={`rounded-xl border bg-surface p-3 ${
-                failed ? 'border-danger/50' : 'border-border'
-            }`}
+            className={`gs-card p-3 ${failed ? 'border-danger/50' : ''}`}
         >
             <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
@@ -203,7 +204,7 @@ function DownloadCard({ download }: { download: DownloadT }) {
                                 )?.image
                             }
                             kind={download.meta.kind}
-                            size="sm"
+                            size="md"
                         />
                         {done && (
                             <FiCheck

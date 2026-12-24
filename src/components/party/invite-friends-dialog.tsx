@@ -6,6 +6,7 @@ import { partyApi } from '~/lib/api/party'
 import { messageOf } from '~/lib/ipc'
 import { invitableFriends } from '~/lib/party/logic'
 import { BTN_GHOST, BTN_PRIMARY, ErrorLine, INPUT, Initial, Modal, usePartyAction } from './party-ui'
+import { SkeletonRows } from '~/components/skeleton'
 
 /** Invite friends who are not in the party yet. Skipped ones are reported, not hidden. */
 export default function InviteFriendsDialog({
@@ -51,7 +52,7 @@ export default function InviteFriendsDialog({
     return (
         <Modal title="Invite friends" onClose={onClose}>
             <div className="mt-3 flex flex-col gap-3">
-                {friends.isPending && <p className="text-xs text-muted">Loading friends…</p>}
+                {friends.isPending && <SkeletonRows count={3} />}
                 {friends.error && <ErrorLine>{messageOf(friends.error)}</ErrorLine>}
                 {friends.data && list.length === 0 && (
                     <p className="text-xs text-muted">

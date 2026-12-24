@@ -5,6 +5,7 @@ import {
     AppAvatarEditor,
     AvatarEditor,
     AvatarStudioHost,
+    ChoiceState,
     GroupTabs,
     type StudioHostT,
 } from '@modcommunity/shared/avatar'
@@ -22,6 +23,8 @@ import { canonicalSlug, isPlatformSlug } from '~/lib/gamespice/games'
 import { useGameBySlug } from '~/lib/gamespice/use-game'
 import { messageOf } from '~/lib/ipc'
 import { ipc } from '~/lib/ipc/commands'
+import { PageSkeleton } from '~/components/skeleton'
+import AvatarShelf from '~/components/avatar-shelf'
 
 /**
  * The app's side of the shared avatar studio (docs/avatar.md): the global
@@ -75,7 +78,7 @@ function Frame({
     const env = useApiEnv()
     const host = useHost(appId)
 
-    if (status === 'loading' || !env) return <Note>Loading…</Note>
+    if (status === 'loading' || !env) return <PageSkeleton />
 
     if (status !== 'signedIn') {
         return (
@@ -150,7 +153,7 @@ function MemberBody({ base }: { base: string }) {
         staleTime: 0,
     })
 
-    if (q.isPending) return <Note>Loading…</Note>
+    if (q.isPending) return <PageSkeleton />
     if (q.error) return <Note>{messageOf(q.error)}</Note>
 
     return <AvatarEditor {...q.data} />
@@ -164,7 +167,7 @@ export function GameAvatarPage() {
 
     if (!slug || !isPlatformSlug(slug))
         return <Note back="/library">That is not a GameSpice game.</Note>
-    if (game.isPending) return <Note>Loading…</Note>
+    if (game.isPending) return <PageSkeleton />
     if (!game.data) return <Note back="/library">No such game.</Note>
 
     const appId = game.data.id
@@ -183,14 +186,27 @@ function GameBody({ appId, base }: { appId: number; base: string }) {
         staleTime: 0,
     })
 
-    if (q.isPending) return <Note>Loading…</Note>
+    const [revision, setRevision] = useState(0)
+
+    if (q.isPending) return <PageSkeleton />
     if (q.error) return <Note>{messageOf(q.error)}</Note>
     if (!q.data) return <Note>This game has avatars switched off.</Note>
 
     const { library, me, actions, points, manifest } = q.data
+    const state = ChoiceState(me)
 
     return (
-        <AppAvatarEditor
+        <>
+            <AvatarShelf
+                appId={appId}
+                library={library}
+                base={base}
+                wornId={state.kind === 'avatar' ? state.avatarId : null}
+                // The editor holds its own copy of the choice: read again, then remount.
+                onApplied={() => void q.refetch().then(() => setRevision((n) => n + 1))}
+            />
+            <AppAvatarEditor
+                key={revision}
             appId={appId}
             library={library}
             tabs={GroupTabs(library, 'en')}
@@ -200,5 +216,6 @@ function GameBody({ appId, base }: { appId: number; base: string }) {
             tmcAvatars={`${base}/avatars`}
             manifest={manifest}
         />
+        </>
     )
 }
