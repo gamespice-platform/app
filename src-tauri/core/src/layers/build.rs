@@ -460,7 +460,8 @@ fn partial_of(dir: &Path) -> PathBuf {
 }
 
 pub(crate) fn short(hash: &str) -> &str {
-    &hash[..hash.len().min(12)]
+    // `get`, not a slice: a hash from the catalog need not be ASCII.
+    hash.get(..12).unwrap_or(hash)
 }
 
 pub(crate) fn now_secs() -> u64 {

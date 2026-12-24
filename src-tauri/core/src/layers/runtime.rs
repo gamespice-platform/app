@@ -50,6 +50,22 @@ pub async fn ensure(ctx: &BuildCtx<'_>, rt: &PlannedRuntime) -> AppResult<(Runti
         ))
     })?;
 
+    /*
+     * These name folders, and this function deletes folders. The offer comes
+     * with the catalog, so none of them may be anything but one plain name.
+     */
+    let sha = short(&offer.artifact.sha256);
+    if let Some(bad) = [&rt.kind, &rt.major, &offer.platform]
+        .into_iter()
+        .map(String::as_str)
+        .chain([sha])
+        .find(|part| !plain_name(part))
+    {
+        return Err(AppError::invalid(format!(
+            "The runtime is published under a name that cannot be a folder: {bad:?}."
+        )));
+    }
+
     let dir = ctx
         .data_root
         .join("runtimes")
@@ -192,6 +208,11 @@ async fn install(
 
 /// `bin/java` as a relative path, or `None` for an absolute one or one with
 /// `..`.
+/// One path component: not empty, no separator, never `.` or `..`.
+fn plain_name(s: &str) -> bool {
+    !s.is_empty() && !s.starts_with('.') && !s.contains(['/', '\\', ':'])
+}
+
 fn rel_path(s: &str) -> Option<PathBuf> {
     let parts: Vec<&str> = s.split('/').collect();
     if s.is_empty()
@@ -202,4 +223,17 @@ fn rel_path(s: &str) -> Option<PathBuf> {
         return None;
     }
     Some(parts.iter().collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::plain_name;
+
+    #[test]
+    fn only_a_plain_name_can_be_a_runtime_folder() {
+        assert!(plain_name("java") && plain_name("21") && plain_name("linux-x64"));
+        for bad in ["", "..", ".", "a/b", "a\\b", "C:"] {
+            assert!(!plain_name(bad), "{bad:?}");
+        }
+    }
 }

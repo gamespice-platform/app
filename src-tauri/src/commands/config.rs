@@ -130,14 +130,14 @@ pub fn config_available(state: State<'_, AppState>, sandbox_id: i64) -> bool {
 }
 
 /// Every settings file this game offers, for this sandbox.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn config_list(state: State<'_, AppState>, sandbox_id: i64) -> AppResult<Vec<ConfigFile>> {
     let ctx = context(&state, sandbox_id)?;
 
     Ok(tmc_core::plugins::config::list(&ctx.spec, &ctx.jail))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn config_read(
     state: State<'_, AppState>,
     sandbox_id: i64,
@@ -157,7 +157,7 @@ pub struct SaveReport {
     pub outcome: WriteOutcome,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn config_write(
     state: State<'_, AppState>,
     sandbox_id: i64,

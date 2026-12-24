@@ -441,7 +441,9 @@ pub fn write(
 fn keep_backup(source: &Path, relative: &str, backup_dir: &Path) -> AppResult<PathBuf> {
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
+        // Milliseconds: two saves in one second must not overwrite the backup
+        // of the file as it was before the first.
+        .map(|d| d.as_millis())
         .unwrap_or(0);
 
     let flat = relative
