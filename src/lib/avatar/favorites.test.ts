@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
     addLook,
     MAX_SAVED_LOOKS,
     toggleCompared,
-    toggleFavourite,
+    AVATAR_FAVOURITES_KEY,
+    readShelf,
+    toggleKey,
+    writeShelf,
     wornCount,
     type SavedLookT,
     type StoredLookT,
@@ -20,12 +23,35 @@ const look: StoredLookT = {
 }
 
 describe('avatar favourites', () => {
-    it('stars and unstars per game', () => {
-        const once = toggleFavourite({}, 3, 9)
+    beforeEach(() => {
+        const held = new Map<string, string>()
 
-        expect(once).toEqual({ '3': [9] })
-        expect(toggleFavourite(once, 3, 9)).toEqual({ '3': [] })
-        expect(toggleFavourite(once, 4, 9)).toEqual({ '3': [9], '4': [9] })
+        vi.stubGlobal('localStorage', {
+            getItem: (k: string) => held.get(k) ?? null,
+            setItem: (k: string, v: string) => void held.set(k, v),
+        })
+    })
+
+    it('stars and unstars a key', () => {
+        expect(toggleKey([], 'a:9')).toEqual(['a:9'])
+        expect(toggleKey(['a:9'], 'a:9')).toEqual([])
+    })
+
+    it('keeps one list per scope', () => {
+        writeShelf('app:3', ['a:9'])
+        writeShelf('studio', ['base:x'])
+
+        expect(readShelf('app:3')).toEqual(['a:9'])
+        expect(readShelf('studio')).toEqual(['base:x'])
+        expect(readShelf('app:4')).toEqual([])
+    })
+
+    it('carries the old shelf stars over until the game has its own list', () => {
+        localStorage.setItem(AVATAR_FAVOURITES_KEY, '{"3":[9,11]}')
+
+        expect(readShelf('app:3')).toEqual(['a:9', 'a:11'])
+        writeShelf('app:3', [])
+        expect(readShelf('app:3')).toEqual([])
     })
 
     it('keeps the newest picks when comparing', () => {

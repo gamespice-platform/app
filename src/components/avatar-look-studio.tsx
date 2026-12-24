@@ -16,6 +16,7 @@ import { messageOf } from '~/lib/ipc'
 import { ipc } from '~/lib/ipc/commands'
 import { SkeletonRows } from '~/components/skeleton'
 import SavedLooks from '~/components/saved-looks'
+import { useStudioShelf } from '~/lib/avatar/use-shelf'
 
 /**
  * The shared avatar Studio (the website's `/account/avatar`): a 3D stage with
@@ -99,12 +100,17 @@ function Studio({
 
     // Wearing a saved look remounts the Studio, which reads it on mount.
     const [revision, setRevision] = useState(0)
+    const shelf = useStudioShelf('studio')
 
     return (
         <>
             <SavedLooks adapter={adapter} onApplied={() => setRevision((n) => n + 1)} />
             <AvatarStudioHost host={host}>
-                <AvatarStudio key={revision} adapter={adapter} />
+                <AvatarStudio
+                    key={revision}
+                    adapter={adapter}
+                    shelf={shelf}
+                />
             </AvatarStudioHost>
         </>
     )

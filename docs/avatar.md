@@ -7,7 +7,7 @@ The app edits avatars with the same code the website runs: `@modcommunity/shared
 | Pages (`/avatar`, `/games/:slug/avatar`), lazy-loaded | `src/routes/avatar-member.tsx`, `avatar-games.tsx` |
 | Host (what the studio is given) and the two pages | `src/components/avatar-studio.tsx` |
 | The Studio view (default on `/avatar`) and its IPC transport | `src/components/avatar-look-studio.tsx`, `src/lib/avatar/studio-transport.ts` |
-| Avatar shelf (game editor) and saved looks (Studio) | `src/components/avatar-shelf.tsx`, `saved-looks.tsx`, `src/lib/avatar/favorites.ts` |
+| Favourites in the shared grids, and saved looks (Studio) | `src/lib/avatar/use-shelf.ts`, `favorites.ts`, `src/components/saved-looks.tsx` |
 | Loaders and the write mapping | `src/lib/avatar/studio-data.ts` |
 | Studio class names mapped onto the app theme, scoped to `.avatar-studio` | `src/styles/avatar-studio.css` |
 | IPC wrappers | `ipc.avatar*` in `src/lib/ipc/commands.ts`; `api.studioGet/studioPut` |
@@ -39,7 +39,7 @@ The webview has no `fetch` and no token. Every read and write is an IPC call:
 
 ## Favourites and compare
 
-The shared studios have neither, so the app adds both beside them. A game's editor has a shelf of picture cards with search, stars and a comparison of up to three avatars; wearing one writes the game's choice and reloads the editor. The Studio has saved looks: the last saved look can be kept, renamed, compared, worn again or forgotten. Stars and saved looks stay on this device (`localStorage`, read through zod) and are not synced to the account. Items inside the shared grids cannot be starred or compared; that needs a change in `@modcommunity/shared`.
+Both shared editors take a `shelf` prop (`@modcommunity/shared` 4.27.0): each card gets a star and, for avatars, bases and items, a compare tick, with a side-by-side comparison of up to three. The app passes `useStudioShelf`, which keeps the stars per game (and one list for the Studio). The Studio also has saved looks: the last saved look can be kept, renamed, compared, worn again or forgotten. Stars and saved looks stay on this device (`localStorage`, read through zod) and are not synced to the account.
 
 ## Not done here
 

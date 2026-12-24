@@ -5,12 +5,16 @@ import { z } from 'zod'
  * The stored text is read through zod: a damaged entry reads as empty.
  */
 
+/** Written by the app's old shelf (avatar ids by app); read once to carry over. */
 export const AVATAR_FAVOURITES_KEY = 'tmc.avatar.favourites'
+export const AVATAR_SHELF_KEY = 'tmc.avatar.shelf'
 export const SAVED_LOOKS_KEY = 'tmc.avatar.looks'
 export const MAX_SAVED_LOOKS = 24
 export const MAX_COMPARED = 3
 
 const FavouritesSchema = z.record(z.string(), z.array(z.number().int()))
+
+const ShelfSchema = z.record(z.string(), z.array(z.string()))
 
 const LookSchema = z.object({
     baseKey: z.string(),
@@ -30,7 +34,6 @@ const SavedLookSchema = z.object({
     look: LookSchema,
 })
 
-export type FavouritesT = z.infer<typeof FavouritesSchema>
 export type StoredLookT = z.infer<typeof LookSchema>
 export type SavedLookT = z.infer<typeof SavedLookSchema>
 
@@ -54,31 +57,37 @@ function write(key: string, value: unknown) {
     }
 }
 
-export const readFavourites = () =>
-    read(AVATAR_FAVOURITES_KEY, FavouritesSchema, {})
-export const writeFavourites = (map: FavouritesT) =>
-    write(AVATAR_FAVOURITES_KEY, map)
+/**
+ * The shared editors' favourite keys for one scope: `app:<id>` for a game's
+ * editor (`a:<avatar id>`, `w:<wearable id>`), `studio` for the Studio.
+ */
+export function readShelf(scope: string): string[] {
+    const held = read(AVATAR_SHELF_KEY, ShelfSchema, {})[scope]
+
+    if (held) return held
+    if (!scope.startsWith('app:')) return []
+
+    const old = read(AVATAR_FAVOURITES_KEY, FavouritesSchema, {})
+
+    return (old[scope.slice(4)] ?? []).map((id) => `a:${id}`)
+}
+
+export function writeShelf(scope: string, keys: string[]) {
+    write(AVATAR_SHELF_KEY, {
+        ...read(AVATAR_SHELF_KEY, ShelfSchema, {}),
+        [scope]: keys,
+    })
+}
+
+/** Stars or unstars one key. Never mutates. */
+export function toggleKey(held: string[], key: string): string[] {
+    return held.includes(key) ? held.filter((k) => k !== key) : [...held, key]
+}
 
 export const readLooks = () => read(SAVED_LOOKS_KEY, z.array(SavedLookSchema), [])
 export const writeLooks = (looks: SavedLookT[]) => write(SAVED_LOOKS_KEY, looks)
 
-/** Stars or unstars one avatar of one game. Never mutates. */
-export function toggleFavourite(
-    map: FavouritesT,
-    appId: number,
-    avatarId: number
-): FavouritesT {
-    const held = map[String(appId)] ?? []
-
-    return {
-        ...map,
-        [String(appId)]: held.includes(avatarId)
-            ? held.filter((id) => id !== avatarId)
-            : [...held, avatarId],
-    }
-}
-
-/** Picks an entry for comparison; past the limit the oldest pick makes room. */
+/** Picks a look for comparison; past the limit the oldest pick makes room. */
 export function toggleCompared(
     picked: number[],
     id: number,

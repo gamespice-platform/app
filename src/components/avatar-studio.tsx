@@ -5,7 +5,6 @@ import {
     AppAvatarEditor,
     AvatarEditor,
     AvatarStudioHost,
-    ChoiceState,
     GroupTabs,
     type StudioHostT,
 } from '@modcommunity/shared/avatar'
@@ -24,7 +23,7 @@ import { useGameBySlug } from '~/lib/gamespice/use-game'
 import { messageOf } from '~/lib/ipc'
 import { ipc } from '~/lib/ipc/commands'
 import { PageSkeleton } from '~/components/skeleton'
-import AvatarShelf from '~/components/avatar-shelf'
+import { useStudioShelf } from '~/lib/avatar/use-shelf'
 
 /**
  * The app's side of the shared avatar studio (docs/avatar.md): the global
@@ -186,27 +185,16 @@ function GameBody({ appId, base }: { appId: number; base: string }) {
         staleTime: 0,
     })
 
-    const [revision, setRevision] = useState(0)
+    const shelf = useStudioShelf(`app:${appId}`)
 
     if (q.isPending) return <PageSkeleton />
     if (q.error) return <Note>{messageOf(q.error)}</Note>
     if (!q.data) return <Note>This game has avatars switched off.</Note>
 
     const { library, me, actions, points, manifest } = q.data
-    const state = ChoiceState(me)
 
     return (
-        <>
-            <AvatarShelf
-                appId={appId}
-                library={library}
-                base={base}
-                wornId={state.kind === 'avatar' ? state.avatarId : null}
-                // The editor holds its own copy of the choice: read again, then remount.
-                onApplied={() => void q.refetch().then(() => setRevision((n) => n + 1))}
-            />
-            <AppAvatarEditor
-                key={revision}
+        <AppAvatarEditor
             appId={appId}
             library={library}
             tabs={GroupTabs(library, 'en')}
@@ -215,7 +203,7 @@ function GameBody({ appId, base }: { appId: number; base: string }) {
             points={points}
             tmcAvatars={`${base}/avatars`}
             manifest={manifest}
+            shelf={shelf}
         />
-        </>
     )
 }
