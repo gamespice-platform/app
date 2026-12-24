@@ -58,5 +58,8 @@ export function useApiEnv(): ApiEnvT | null {
  * the app is signed in to a dev one.
  */
 export function webUrl(env: ApiEnvT | null, path: string): string {
-    return `${env?.base ?? 'https://moddingcommunity.com'}${path}`
+    // Some paths come from the API. A leading slash keeps them on the site:
+    // without it, "@host/x" would turn the base into a username.
+    const rooted = path.startsWith('/') ? path : `/${path}`
+    return `${env?.base ?? 'https://moddingcommunity.com'}${rooted}`
 }

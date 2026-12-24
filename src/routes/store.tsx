@@ -1272,6 +1272,7 @@ function LoadoutPanel({
             </div>
             {loadout.isPending && <RowSkeleton rows={2} />}
             {loadout.isError && <ErrorNote error={loadout.error} />}
+            {clear.isError && <ErrorNote error={clear.error} />}
             {loadout.data?.loadout.length === 0 && (
                 <p className="text-sm text-muted">
                     Nothing equipped. Open an item you own and equip it.
