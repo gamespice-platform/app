@@ -311,7 +311,7 @@ pub fn wipe_temporary(dir: &Path) -> io::Result<usize> {
     }
 }
 
-/// Entries in a store other than its marker.
+/// Is any of `dirs` inside `root`?
 fn holds_any(root: &Path, dirs: &[String]) -> bool {
     let root = canon::canonicalize_or_keep(root);
 
@@ -319,6 +319,7 @@ fn holds_any(root: &Path, dirs: &[String]) -> bool {
         .any(|dir| canon::canonicalize_or_keep(dir).starts_with(&root))
 }
 
+/// Entries in a store other than its marker.
 fn entry_count(dir: &Path) -> usize {
     std::fs::read_dir(dir)
         .map(|read| {
@@ -661,9 +662,11 @@ impl LibraryDb {
             ));
         }
 
-        if holds_any(Path::new(&store.path), game_dirs) {
+        if holds_any(Path::new(&store.path), game_dirs)
+            || holds_any(Path::new(&store.path), &self.recorded_dirs()?)
+        {
             return Err(AppError::invalid(
-                "A game or the download folder is inside this store. Move or reset that folder first.",
+                "A game, a sandbox or the download folder is inside this store. Move or reset that folder first.",
             ));
         }
 
@@ -690,13 +693,32 @@ impl LibraryDb {
         })
     }
 
+    /// Every folder the database says something lives in: a sandbox's own
+    /// instance folder, and an install's folder on this device.
+    pub fn recorded_dirs(&self) -> AppResult<Vec<String>> {
+        self.with(|conn| {
+            let mut stmt = conn.prepare(
+                "SELECT game_dir FROM sandbox WHERE game_dir IS NOT NULL
+                 UNION SELECT local_dir FROM install WHERE local_dir IS NOT NULL",
+            )?;
+            let dirs = stmt
+                .query_map([], |row| row.get(0))?
+                .collect::<Result<Vec<String>, _>>()?;
+
+            Ok(dirs)
+        })
+    }
+
     /// Empty every temporary store. Run at startup (catching a crash) and at
     /// exit. The built-in cache store is skipped: the app clears that itself.
-    /// Empty every temporary store, except one that now holds a folder in
-    /// `keep` (game installs, the download folder). Those are chosen after the
-    /// store was made, and sweeping would delete them with everything else.
+    ///
+    /// A store that now holds a folder in `keep` (game installs, the download
+    /// folder) or in [`Self::recorded_dirs`] is left alone. Those are chosen
+    /// after the store was made, and sweeping would delete them with
+    /// everything else.
     pub fn store_sweep_temporary(&self, keep: &[String]) -> AppResult<SweepReport> {
         let mut report = SweepReport::default();
+        let recorded = self.recorded_dirs()?;
 
         for store in self.store_list()? {
             if store.builtin || store.kind != StoreKind::Temporary {
@@ -709,7 +731,7 @@ impl LibraryDb {
                 continue;
             }
 
-            if holds_any(dir, keep) {
+            if holds_any(dir, keep) || holds_any(dir, &recorded) {
                 report.failed += 1;
                 continue;
             }
@@ -752,6 +774,42 @@ mod tests {
         assert_eq!(report.removed, 0);
         assert!(game.is_dir());
         assert!(db.store_delete(id, true, &[path_text(&game)]).is_err());
+    }
+
+    fn insert_dir(db: &LibraryDb, table: &str, column: &str, dir: &str) {
+        let extra = if table == "sandbox" {
+            "created_at"
+        } else {
+            "payload"
+        };
+
+        db.with(|conn| {
+            conn.execute(
+                &format!(
+                    "INSERT INTO {table} (app_id, name, updated_at, {extra}, {column})
+                     VALUES (1, 'x', 'now', '{{}}', ?1)"
+                ),
+                [dir],
+            )
+        })
+        .expect("insert");
+    }
+
+    #[test]
+    fn the_sweep_spares_a_store_holding_a_sandbox_or_an_install() {
+        for (table, column) in [("sandbox", "game_dir"), ("install", "local_dir")] {
+            let db = db();
+            let tmp = tempfile::tempdir().expect("tmp");
+            let id = make(&db, tmp.path(), "Temp", "temp", StoreKind::Temporary).expect("create");
+            let game = tmp.path().join("temp").join("instance");
+            std::fs::create_dir(&game).expect("mkdir");
+
+            insert_dir(&db, table, column, &path_text(&game));
+
+            assert_eq!(db.store_sweep_temporary(&[]).expect("sweep").removed, 0);
+            assert!(game.is_dir(), "{table}.{column}");
+            assert!(db.store_delete(id, true, &[]).is_err());
+        }
     }
 
     #[test]

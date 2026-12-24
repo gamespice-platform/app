@@ -38,6 +38,14 @@ pub fn startup_sync(state: &AppState) {
 }
 
 pub fn sweep(state: &AppState, when: &str) {
+    if state.settings.folders_unknown() {
+        tracing::warn!(
+            "stores: {when} sweep skipped: settings.broken.json may name folders inside a temporary store"
+        );
+
+        return;
+    }
+
     match state.library.store_sweep_temporary(&folders_in_use(state)) {
         Ok(report) if report.removed > 0 || report.failed > 0 => {
             tracing::info!(

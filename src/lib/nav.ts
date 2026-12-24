@@ -300,7 +300,6 @@ export const SETTINGS: NavNode = {
     description: 'The app, your account, downloads and plugins.',
 }
 
-/** Top to bottom, as the rail draws them. */
 /** The rail in the groups it is drawn in; the order here is the rail order. */
 export const RAIL_SECTIONS: { label: string; nodes: NavNode[] }[] = [
     { label: 'Play', nodes: [LIBRARY, STORE] },

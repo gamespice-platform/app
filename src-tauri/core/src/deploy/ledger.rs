@@ -98,6 +98,11 @@ pub struct PurgeReport {
     /// a lot of them at once means something else is managing the same folder.
     pub missing: usize,
     pub errors: Vec<String>,
+    /// Entries still to be undone: a file that could not be removed, or an
+    /// original that could not be put back. Their rows must be kept, or the
+    /// next deploy takes our file for the game's own.
+    #[serde(skip)]
+    pub failed: Vec<String>,
 }
 
 /// Millisecond mtime of a path, or 0.
@@ -205,7 +210,13 @@ pub fn purge(target: &Path, entries: &[LedgerEntry]) -> PurgeReport {
         } else if is_still_ours(entry, &abs) {
             match std::fs::remove_file(&abs) {
                 Ok(()) => report.removed += 1,
-                Err(e) => report.errors.push(format!("{}: {e}", entry.path)),
+                Err(e) => {
+                    report.errors.push(format!("{}: {e}", entry.path));
+                    report.failed.push(entry.path.clone());
+
+                    // Still in place, so there is no room for the original.
+                    continue;
+                }
             }
         } else {
             report.kept.push(entry.path.clone());
@@ -216,7 +227,9 @@ pub fn purge(target: &Path, entries: &[LedgerEntry]) -> PurgeReport {
         }
 
         if let Some(backup) = &entry.backup {
-            restore(Path::new(backup), &abs, &mut report);
+            if !restore(Path::new(backup), &abs, &mut report) {
+                report.failed.push(entry.path.clone());
+            }
         }
     }
 
@@ -225,9 +238,10 @@ pub fn purge(target: &Path, entries: &[LedgerEntry]) -> PurgeReport {
     report
 }
 
-fn restore(backup: &Path, abs: &Path, report: &mut PurgeReport) {
+/// False when the original is still in the backup store.
+fn restore(backup: &Path, abs: &Path, report: &mut PurgeReport) -> bool {
     if !backup.exists() {
-        return;
+        return true;
     }
 
     if abs.exists() {
@@ -239,7 +253,7 @@ fn restore(backup: &Path, abs: &Path, report: &mut PurgeReport) {
             backup.display()
         ));
 
-        return;
+        return false;
     }
 
     if let Some(parent) = abs.parent() {
@@ -256,12 +270,29 @@ fn restore(backup: &Path, abs: &Path, report: &mut PurgeReport) {
                     let _ = std::fs::remove_file(backup);
                     report.restored += 1;
                 }
-                Err(e) => report
-                    .errors
-                    .push(format!("Could not restore {}: {e}", abs.display())),
+                Err(e) => {
+                    report
+                        .errors
+                        .push(format!("Could not restore {}: {e}", abs.display()));
+
+                    return false;
+                }
             }
         }
     }
+
+    true
+}
+
+/// Does the folder still hold a file these rows placed, unchanged since?
+///
+/// Files the user has edited do not count: those are theirs now, and an
+/// undeploy leaves them too.
+pub fn holds_deployed(target: &Path, entries: &[LedgerEntry]) -> bool {
+    entries.iter().filter(|e| !e.is_json_patch()).any(|e| {
+        join_relative(target, &e.path)
+            .is_ok_and(|abs| std::fs::symlink_metadata(&abs).is_ok() && is_still_ours(e, &abs))
+    })
 }
 
 /// Remove directories the deploy created, deepest first, stopping at anything
@@ -410,6 +441,50 @@ mod tests {
         assert_eq!(report.removed, 0);
         assert_eq!(report.kept, vec!["config.json".to_string()]);
         assert!(deployed.exists(), "an edited file must survive a purge");
+    }
+
+    #[test]
+    fn a_folder_holds_a_deploy_until_its_files_are_gone_or_edited() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let source = tmp.path().join("source.jar");
+        let deployed = tmp.path().join("a.jar");
+        std::fs::write(&source, b"jar").expect("write");
+        std::fs::copy(&source, &deployed).expect("copy");
+
+        let ledger = vec![entry("a.jar", "copy", &source, &deployed)];
+
+        assert!(holds_deployed(tmp.path(), &ledger));
+
+        std::fs::write(&deployed, b"edited by the user").expect("edit");
+        assert!(!holds_deployed(tmp.path(), &ledger));
+
+        std::fs::remove_file(&deployed).expect("remove");
+        assert!(!holds_deployed(tmp.path(), &ledger));
+    }
+
+    #[test]
+    fn an_original_that_cannot_go_back_keeps_its_row() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let game = tmp.path().join("game");
+        let backups = tmp.path().join("backups");
+        std::fs::create_dir_all(&game).expect("mkdir");
+
+        let stock = game.join("base.pak");
+        std::fs::write(&stock, b"stock").expect("write");
+        let backup = back_up(&stock, "base.pak", &backups).expect("backed up");
+
+        // The row's folder is a plain file now, so the original cannot return.
+        let source = tmp.path().join("base.pak");
+        std::fs::write(&source, b"modded").expect("write");
+        let mut row = entry("sub/base.pak", "copy", &source, &source);
+        row.backup = Some(backup.clone());
+        std::fs::write(game.join("sub"), b"a file where the folder was").expect("write");
+
+        let report = purge(&game, &[row]);
+
+        assert_eq!(report.restored, 0);
+        assert_eq!(report.failed, vec!["sub/base.pak".to_string()]);
+        assert!(Path::new(&backup).exists(), "the only copy must survive");
     }
 
     #[test]

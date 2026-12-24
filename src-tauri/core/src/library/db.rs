@@ -32,8 +32,9 @@
 //! refreshes on a timer. WAL is what stops a read blocking behind the sync
 //! loop's write, which is the only contention that actually happens.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -182,10 +183,54 @@ fn prune_backups(path: &Path, keep: usize) {
 
 pub struct LibraryDb {
     conn: Mutex<Connection>,
+    /// Sandboxes whose files are being changed. See [`Self::claim_sandbox`].
+    claims: Arc<Mutex<HashSet<i64>>>,
     path: PathBuf,
 }
 
+/// Holds one sandbox until dropped. See [`LibraryDb::claim_sandbox`].
+#[must_use = "the sandbox is released as soon as this is dropped"]
+pub struct SandboxClaim {
+    id: i64,
+    claims: Arc<Mutex<HashSet<i64>>>,
+}
+
+impl Drop for SandboxClaim {
+    fn drop(&mut self) {
+        self.claims
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&self.id);
+    }
+}
+
 impl LibraryDb {
+    /// Take a sandbox for a change to its deployed files, or refuse when one
+    /// is already under way.
+    ///
+    /// A deploy, a purge and a delete each read the ledger, change the game
+    /// folder and write the ledger back. Two at once lose one ledger, and with
+    /// it the record of which files are ours and where the originals went.
+    /// It refuses rather than waits, so it can be held across an await.
+    pub fn claim_sandbox(&self, id: i64) -> AppResult<SandboxClaim> {
+        let taken = self
+            .claims
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(id);
+
+        if !taken {
+            return Err(AppError::invalid(
+                "This sandbox is being deployed, launched or changed. Try again in a moment.",
+            ));
+        }
+
+        Ok(SandboxClaim {
+            id,
+            claims: Arc::clone(&self.claims),
+        })
+    }
+
     /// Open (creating if needed) and migrate.
     pub fn open(path: PathBuf) -> AppResult<Self> {
         if let Some(parent) = path.parent() {
@@ -215,6 +260,7 @@ impl LibraryDb {
 
         let db = Self {
             conn: Mutex::new(conn),
+            claims: Arc::default(),
             path,
         };
 
@@ -262,6 +308,7 @@ impl LibraryDb {
 
         let db = Self {
             conn: Mutex::new(conn),
+            claims: Arc::default(),
             path: PathBuf::from(":memory:"),
         };
 
@@ -1689,6 +1736,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_sandbox_is_claimed_by_one_change_at_a_time() {
+        let db = LibraryDb::open_memory().unwrap();
+        let held = db.claim_sandbox(1).unwrap();
+
+        assert!(db.claim_sandbox(1).is_err());
+        assert!(db.claim_sandbox(2).is_ok());
+
+        drop(held);
+
+        assert!(db.claim_sandbox(1).is_ok());
+    }
+
+    #[test]
     fn a_fresh_database_has_the_catalog_cache_and_the_a4_columns() {
         let db = LibraryDb::open_memory().unwrap();
 
@@ -1765,6 +1825,7 @@ mod tests {
 
         let db = LibraryDb {
             conn: Mutex::new(conn),
+            claims: Arc::default(),
             path: PathBuf::from(":memory:"),
         };
         db.migrate().unwrap();

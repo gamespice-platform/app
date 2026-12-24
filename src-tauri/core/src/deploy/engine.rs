@@ -422,6 +422,7 @@ pub fn deploy(req: &DeployRequest<'_>) -> AppResult<DeployReport> {
     report.removed = purged.removed;
     report.restored = purged.restored;
     report.errors.extend(purged.errors);
+    report.ledger = still_placed(&stale, &purged.failed);
 
     for path in purged.kept {
         report.warnings.push(format!(
@@ -435,6 +436,12 @@ pub fn deploy(req: &DeployRequest<'_>) -> AppResult<DeployReport> {
             report.reused += 1;
             report.ledger.push((*existing).clone());
 
+            continue;
+        }
+
+        // Not undone yet, and already reported. Placing over it would move our
+        // own file into the backup store as if it were the game's.
+        if purged.failed.contains(rel) {
             continue;
         }
 
@@ -550,6 +557,7 @@ fn deploy_virtual(
     report.removed = purged.removed;
     report.restored = purged.restored;
     report.errors.extend(purged.errors);
+    report.ledger = still_placed(req.previous, &purged.failed);
 
     for path in purged.kept {
         report.warnings.push(format!(
@@ -574,10 +582,9 @@ fn deploy_virtual(
     })?;
 
     /*
-     * The ledger stays EMPTY, and that is the correct record: it names files in
-     * the game folder, and this deploy put none there. `purge` over it does
-     * nothing because there is nothing to undo, and `verify` reports a healthy
-     * folder because the folder is untouched.
+     * The ledger holds only what the purge above could not undo, normally
+     * nothing: it names files in the game folder, and this deploy put none
+     * there.
      */
     Ok(report)
 }
@@ -656,6 +663,15 @@ fn surviving<'a>(
     }
 
     out
+}
+
+/// The rows a purge failed to undo, which the new ledger has to keep.
+fn still_placed(entries: &[LedgerEntry], failed: &[String]) -> Vec<LedgerEntry> {
+    entries
+        .iter()
+        .filter(|e| !e.is_json_patch() && failed.contains(&e.path))
+        .cloned()
+        .collect()
 }
 
 /// Undeploy everything a sandbox put in place.

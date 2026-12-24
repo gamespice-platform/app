@@ -9,6 +9,27 @@ use tmc_core::settings::AppSettings;
 
 use crate::state::AppState;
 
+/// Refuse a new game folder while the old one still holds deployed files.
+/// Compared as it would be stored, so picking the same folder again passes.
+pub(crate) fn claim_folder_change(
+    state: &AppState,
+    app_id: &str,
+    dir: Option<&str>,
+    protected: &[PathBuf],
+) -> AppResult<Vec<tmc_core::library::db::SandboxClaim>> {
+    let next = dir
+        .map(|raw| tmc_core::anchor::validate_root(raw, protected))
+        .transpose()?
+        .map(|root| root.to_string_lossy().into_owned());
+
+    tmc_core::library::deploy::claim_game_folder_change(
+        &state.library,
+        &state.settings.get(),
+        app_id,
+        next.as_deref(),
+    )
+}
+
 /// The directories a jail root must not BE, or CONTAIN.
 ///
 /// Assembled here rather than in `tmc-core` because every one of them comes
@@ -108,6 +129,7 @@ pub fn settings_set_game_dir(
     dir: Option<String>,
 ) -> AppResult<AppSettings> {
     let protected = protected_dirs(&app, &state);
+    let _claims = claim_folder_change(&state, &app_id, dir.as_deref(), &protected)?;
 
     let (next, stored) = state
         .settings

@@ -44,6 +44,7 @@ pub mod rename;
 pub mod secure;
 pub mod session;
 pub mod settings;
+pub mod swap;
 pub mod updater;
 pub mod version;
 

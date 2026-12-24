@@ -396,11 +396,7 @@ impl Games {
             }
         };
 
-        if dest.exists() {
-            std::fs::remove_dir_all(&dest)?;
-        }
-
-        std::fs::rename(&stage, &dest)?;
+        crate::swap::replace_dir(&stage, &dest)?;
 
         let now = crate::session::now_ms();
 

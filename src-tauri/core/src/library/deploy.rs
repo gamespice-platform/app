@@ -239,6 +239,61 @@ pub fn target_dir(sandbox: &Sandbox, settings: &AppSettings, isolated: bool) -> 
     Ok(path)
 }
 
+/// Refuse to point a sandbox away from a folder that still holds its files.
+///
+/// The ledger's paths are relative to the folder, so after a move an undeploy
+/// would look in the new one: the files placed in the old one would never come
+/// out, and the originals they displaced would be put back in the wrong game.
+/// A game that was moved on disk passes, as its old folder is gone.
+pub fn check_folder_change(
+    db: &LibraryDb,
+    sandbox: &Sandbox,
+    old: Option<&str>,
+    new: Option<&str>,
+) -> AppResult<()> {
+    let Some(old) = old.filter(|old| new != Some(*old)) else {
+        return Ok(());
+    };
+
+    if deploy::ledger::holds_deployed(Path::new(old), &db.sandbox_ledger(sandbox.id)?) {
+        return Err(AppError::invalid(format!(
+            "{} still has files deployed in {old}. Undeploy it first, then change the folder.",
+            sandbox.name
+        )));
+    }
+
+    Ok(())
+}
+
+/// The same for a game's own folder, which every sandbox without one uses.
+/// Returns the claims, to be held while the folder is changed.
+pub fn claim_game_folder_change(
+    db: &LibraryDb,
+    settings: &AppSettings,
+    app_id: &str,
+    new: Option<&str>,
+) -> AppResult<Vec<super::db::SandboxClaim>> {
+    let old = settings.game_dirs.get(app_id).map(String::as_str);
+    let mut claims = Vec::new();
+
+    let Ok(id) = app_id.parse::<i64>() else {
+        return Ok(claims);
+    };
+
+    if old == new {
+        return Ok(claims);
+    }
+
+    for sandbox in db.sandbox_list(Some(id))? {
+        if sandbox.game_dir.is_none() {
+            claims.push(db.claim_sandbox(sandbox.id)?);
+            check_folder_change(db, &sandbox, old, new)?;
+        }
+    }
+
+    Ok(claims)
+}
+
 /// Which rule stages this item for this sandbox.
 fn rule_kind(kind: &str) -> Option<AppPluginKind> {
     match kind {
@@ -1025,9 +1080,15 @@ pub fn purge_sandbox(
      * Only the rows that were actually dealt with are dropped. A file left in
      * place because the user edited it is still a file we put there, so its
      * ledger row survives — otherwise the next deploy would treat it as
-     * somebody else's file and move it into the backup store.
+     * somebody else's file and move it into the backup store. The same goes
+     * for one that could not be removed or restored (open on Windows, say).
      */
-    let kept: std::collections::HashSet<&str> = report.kept.iter().map(String::as_str).collect();
+    let kept: std::collections::HashSet<&str> = report
+        .kept
+        .iter()
+        .chain(&report.failed)
+        .map(String::as_str)
+        .collect();
 
     let remaining: Vec<LedgerEntry> = previous
         .into_iter()
@@ -1163,6 +1224,44 @@ mod tests {
             cloud_sync: false,
             auto_update: true,
         }
+    }
+
+    #[test]
+    fn a_game_folder_cannot_change_while_it_holds_deployed_files() {
+        let tmp = tempfile::tempdir().expect("tmp");
+        let game = tmp.path().join("game");
+        std::fs::create_dir(&game).expect("mkdir");
+        let placed = game.join("a.jar");
+        std::fs::write(&placed, b"jar").expect("write");
+
+        let db = LibraryDb::open_memory().expect("db");
+        let id = db.sandbox_create(&new_sandbox()).expect("create");
+        let settings = settings_with(1, &game);
+
+        db.sandbox_set_ledger(
+            id,
+            &[LedgerEntry {
+                path: "a.jar".into(),
+                kind: "copy".into(),
+                mod_key: "mod:1".into(),
+                source: placed.display().to_string(),
+                size: 3,
+                mtime_ms: deploy::ledger::mtime_ms(&placed),
+                backup: None,
+                patch: None,
+            }],
+        )
+        .expect("ledger");
+
+        let change = |new| claim_game_folder_change(&db, &settings, "1", new);
+
+        assert!(change(Some("/elsewhere")).is_err());
+        assert!(change(None).is_err());
+        assert!(change(Some(game.to_str().expect("utf-8"))).is_ok());
+
+        std::fs::remove_file(&placed).expect("undeploy");
+
+        assert!(change(Some("/elsewhere")).is_ok());
     }
 
     #[test]

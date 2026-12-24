@@ -22,8 +22,8 @@ use tmc_core::launch::{describe, LaunchPlan};
 use tmc_core::library::autoupdate::{self, AutoUpdateReport, Outdated};
 use tmc_core::library::dependency::{DependencyReport, Edge, Relation};
 use tmc_core::library::deploy::{
-    deploy_sandbox, launch_plan, purge_sandbox, stage_mod, strategies_for, verify_sandbox,
-    StageOutcome,
+    check_folder_change, deploy_sandbox, launch_plan, purge_sandbox, stage_mod, strategies_for,
+    verify_sandbox, StageOutcome,
 };
 use tmc_core::library::sandbox::{NewSandbox, Sandbox, SandboxPatch};
 use tmc_core::plugins::apps::SandboxSpec;
@@ -301,6 +301,31 @@ pub fn sandbox_patch(
         );
     }
 
+    // The folder and the strategy decide where a deploy writes, so they do not
+    // change under one. The editor sends both on every save, changed or not.
+    let moves = patch
+        .game_dir
+        .as_ref()
+        .is_some_and(|dir| *dir != existing.game_dir)
+        || patch.strategy.is_some_and(|s| s != existing.strategy);
+    let _claim = if moves {
+        Some(state.library.claim_sandbox(id)?)
+    } else {
+        None
+    };
+
+    if let Some(dir) = &patch.game_dir {
+        let settings = state.settings.get();
+        let shared = settings.game_dirs.get(&existing.app_id.to_string());
+
+        check_folder_change(
+            &state.library,
+            &existing,
+            existing.game_dir.as_ref().or(shared).map(String::as_str),
+            dir.as_ref().or(shared).map(String::as_str),
+        )?;
+    }
+
     state.library.sandbox_patch(id, &patch)?;
 
     let sandbox = state
@@ -321,6 +346,8 @@ pub fn sandbox_delete(
     id: i64,
     keep_files: Option<bool>,
 ) -> AppResult<PurgeReport> {
+    let _claim = state.library.claim_sandbox(id)?;
+
     let sandbox = state
         .library
         .sandbox_get(id)?
@@ -339,7 +366,35 @@ pub fn sandbox_delete(
      * delete that skipped this would strand every file the sandbox placed, with
      * nothing left that knows how to remove them.
      */
-    let report = purge_sandbox(&state.library, &sandbox, &ctx).unwrap_or_default();
+    let report = match purge_sandbox(&state.library, &sandbox, &ctx) {
+        Ok(report) if report.failed.is_empty() => report,
+        Ok(report) => {
+            return Err(AppError::invalid(format!(
+                "{} deployed files could not be taken out of the game folder, so the sandbox was \
+                 kept. Close the game and try again. First problem: {}",
+                report.failed.len(),
+                report.errors.first().map_or("unknown", String::as_str)
+            )));
+        }
+        Err(e) => {
+            /*
+             * No folder to clean. Fine when nothing was deployed, or when the
+             * folder is gone (an uninstalled game). With no folder configured,
+             * the files are still wherever it used to point.
+             */
+            let folder = sandbox
+                .game_dir
+                .as_ref()
+                .or_else(|| settings.game_dirs.get(&sandbox.app_id.to_string()));
+            let gone = folder.is_some_and(|dir| !std::path::Path::new(dir).exists());
+
+            if !gone && !state.library.sandbox_ledger(id)?.is_empty() {
+                return Err(e);
+            }
+
+            PurgeReport::default()
+        }
+    };
 
     if !keep_files.unwrap_or(false) {
         // Staging only. The device's imported mods are NOT this sandbox's to
@@ -558,6 +613,8 @@ pub fn sandbox_remove_mod(
     id: i64,
     mod_key: String,
 ) -> AppResult<SandboxRow> {
+    let _claim = state.library.claim_sandbox(id)?;
+
     let plugins = state.app_plugins();
     let settings = state.settings.get();
     let roots = state.jail_roots();
@@ -1217,6 +1274,13 @@ pub async fn sandbox_deploy(
     id: i64,
     dry_run: Option<bool>,
 ) -> AppResult<tmc_core::deploy::DeployReport> {
+    // A dry run changes nothing, so it may run beside anything.
+    let _claim = if dry_run.unwrap_or(false) {
+        None
+    } else {
+        Some(state.library.claim_sandbox(id)?)
+    };
+
     let sandbox = state
         .library
         .sandbox_get(id)?
@@ -1271,6 +1335,8 @@ pub async fn sandbox_deploy(
 /// Take it back out.
 #[tauri::command]
 pub fn sandbox_purge(state: State<'_, AppState>, id: i64) -> AppResult<PurgeReport> {
+    let _claim = state.library.claim_sandbox(id)?;
+
     let sandbox = state
         .library
         .sandbox_get(id)?
@@ -1334,6 +1400,8 @@ pub fn sandbox_launch(
     state: State<'_, AppState>,
     id: i64,
 ) -> AppResult<LaunchPreview> {
+    let _claim = state.library.claim_sandbox(id)?;
+
     let sandbox = state
         .library
         .sandbox_get(id)?

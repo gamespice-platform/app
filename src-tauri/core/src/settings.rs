@@ -325,6 +325,8 @@ pub const UPDATER_SOURCE_FIELDS: &[&str] = &["updaterEndpoint", "updaterPubkey"]
 pub struct SettingsStore {
     path: PathBuf,
     current: RwLock<AppSettings>,
+    /// The file was there and could not be used, so `current` began as defaults.
+    lost: bool,
 }
 
 impl SettingsStore {
@@ -335,24 +337,35 @@ impl SettingsStore {
     /// worse outcome than losing preferences. The old file is kept as
     /// `settings.broken.json` so it is not silently destroyed.
     pub fn load(path: PathBuf) -> Self {
-        let mut settings = match std::fs::read_to_string(&path) {
-            Ok(raw) => match serde_json::from_str::<AppSettings>(&raw) {
-                Ok(s) => s,
-                Err(e) => {
-                    tracing::warn!("settings unreadable ({e}); starting fresh");
-                    let _ = std::fs::rename(&path, path.with_extension("broken.json"));
-                    AppSettings::default()
-                }
-            },
-            Err(_) => AppSettings::default(),
+        let read = match std::fs::read_to_string(&path) {
+            Ok(raw) => serde_json::from_str::<AppSettings>(&raw).map_err(|e| e.to_string()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(AppSettings::default()),
+            Err(e) => Err(e.to_string()),
         };
+
+        let lost = read.is_err();
+        let mut settings = read.unwrap_or_else(|e| {
+            tracing::warn!("settings unreadable ({e}); starting fresh");
+            let _ = std::fs::rename(&path, path.with_extension("broken.json"));
+            AppSettings::default()
+        });
 
         settings.sanitise();
 
         Self {
             path,
             current: RwLock::new(settings),
+            lost,
         }
+    }
+
+    /// Were earlier settings set aside as unreadable, now or in a past run?
+    ///
+    /// The folders they named are then unknown, so nothing may be deleted on
+    /// the grounds that no setting mentions it. True until the user deals with
+    /// `settings.broken.json`.
+    pub fn folders_unknown(&self) -> bool {
+        self.lost || self.path.with_extension("broken.json").exists()
     }
 
     pub fn get(&self) -> AppSettings {
@@ -559,6 +572,20 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn broken_settings_leave_the_folders_unknown_until_dealt_with() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let file = tmp.path().join("settings.json");
+
+        assert!(!SettingsStore::load(file.clone()).folders_unknown());
+
+        std::fs::write(&file, "{ not json").expect("seed");
+        assert!(SettingsStore::load(file.clone()).folders_unknown());
+
+        // The next start finds no settings file, which is not a fresh install.
+        assert!(SettingsStore::load(file).folders_unknown());
     }
 
     /// The whole point of `JAIL_ROOT_FIELDS`. A patch is the surface the

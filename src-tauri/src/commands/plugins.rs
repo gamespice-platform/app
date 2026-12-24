@@ -71,6 +71,10 @@ fn content_dirs(state: &AppState) -> Vec<PathBuf> {
     dirs.extend(settings.download_dir.iter().map(PathBuf::from));
     dirs.extend(settings.game_dirs.values().map(PathBuf::from));
 
+    if let Ok(recorded) = state.library.recorded_dirs() {
+        dirs.extend(recorded.into_iter().map(PathBuf::from));
+    }
+
     if let Ok(stores) = state.library.store_list() {
         dirs.extend(stores.into_iter().map(|store| PathBuf::from(store.path)));
     }

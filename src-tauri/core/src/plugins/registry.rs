@@ -473,11 +473,22 @@ impl Registry {
                 ));
             }
 
-            if dest.exists() {
-                std::fs::remove_dir_all(&dest)?;
+            // Copied beside the installed version and swapped in, so a copy
+            // that fails leaves the plugin that was already working.
+            let stage = self.plugins_dir.join(format!("{}.part", manifest.id));
+
+            if stage.exists() {
+                std::fs::remove_dir_all(&stage)?;
             }
 
-            copy_bundle(source_dir, &dest)?;
+            let swapped = copy_bundle(source_dir, &stage)
+                .and_then(|()| crate::swap::replace_dir(&stage, &dest));
+
+            if swapped.is_err() {
+                let _ = std::fs::remove_dir_all(&stage);
+            }
+
+            swapped?;
         }
 
         let mut kinds = Vec::new();

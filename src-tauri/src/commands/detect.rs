@@ -141,11 +141,13 @@ pub fn detect_apply(
         ))
     })?;
 
-    let (_, stored) = state.settings.set_game_dir(
-        &app_id.to_string(),
-        Some(&path),
-        &protected_dirs(&app, &state),
-    )?;
+    let app_id = app_id.to_string();
+    let protected = protected_dirs(&app, &state);
+    let _claims = super::settings::claim_folder_change(&state, &app_id, Some(&path), &protected)?;
+
+    let (_, stored) = state
+        .settings
+        .set_game_dir(&app_id, Some(&path), &protected)?;
 
     tmc_core::audit!(
         state.audit,

@@ -133,6 +133,20 @@ pub async fn run(db: &LibraryDb, ctx: &SandboxCtx<'_>) -> AppResult<AutoUpdateRe
     for sandbox in db.sandbox_list(None)? {
         report.checked += 1;
 
+        // Somebody is deploying, launching or deleting it. The next pass gets it.
+        let Ok(_claim) = db.claim_sandbox(sandbox.id) else {
+            report
+                .skipped
+                .push(format!("{} is busy, so it was not updated", sandbox.name));
+
+            continue;
+        };
+
+        // Re-read under the claim: the list may predate a change just finished.
+        let Ok(Some(sandbox)) = db.sandbox_get(sandbox.id) else {
+            continue;
+        };
+
         let moved = update_sandbox(db, &sandbox, ctx, &mut report).await;
 
         if !moved {
