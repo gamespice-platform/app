@@ -678,14 +678,25 @@ mod tests {
         let registry = Registry::load(root.join("registry.json"), root.join("plugins"));
         let content = [root.join("home/dl"), PathBuf::from("relative")];
 
-        for refused in ["home/dl/mod", "home/dl", "home", "home/mine/../dl/mod", "absent"] {
+        for refused in [
+            "home/dl/mod",
+            "home/dl",
+            "home",
+            "home/mine/../dl/mod",
+            "absent",
+        ] {
             assert!(
-                registry.check_source(&root.join(refused), &content).is_err(),
+                registry
+                    .check_source(&root.join(refused), &content)
+                    .is_err(),
                 "{refused}"
             );
         }
         for allowed in ["home/mine", "plugins/one"] {
-            assert!(registry.check_source(&root.join(allowed), &content).is_ok(), "{allowed}");
+            assert!(
+                registry.check_source(&root.join(allowed), &content).is_ok(),
+                "{allowed}"
+            );
         }
 
         let _ = std::fs::remove_dir_all(&root);

@@ -163,10 +163,7 @@ pub fn settings_set_download_dir(
 }
 
 #[tauri::command]
-pub async fn settings_reset(
-    app: AppHandle,
-    state: State<'_, AppState>,
-) -> AppResult<AppSettings> {
+pub async fn settings_reset(app: AppHandle, state: State<'_, AppState>) -> AppResult<AppSettings> {
     let fresh = state.settings.reset()?;
 
     // Everything `settings_patch` and the download setters push takes hold now.

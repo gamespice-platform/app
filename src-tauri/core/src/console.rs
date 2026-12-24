@@ -69,11 +69,27 @@ const READS: &[(&str, &[&str])] = &[
     ("completion", &[]),
     ("schema", &[]),
     ("auth", &["whoami", "app-whoami", "list"]),
-    ("account", &["notifications", "points", "purchases", "downloads", "outfits", "inventory"]),
-    ("chat", &["unread", "threads", "thread", "messages", "requests"]),
+    (
+        "account",
+        &[
+            "notifications",
+            "points",
+            "purchases",
+            "downloads",
+            "outfits",
+            "inventory",
+        ],
+    ),
+    (
+        "chat",
+        &["unread", "threads", "thread", "messages", "requests"],
+    ),
     ("live-chat", &["channel", "messages"]),
     ("friends", &["list", "requests"]),
-    ("party", &["mine", "show", "invites", "browse", "search", "stats"]),
+    (
+        "party",
+        &["mine", "show", "invites", "browse", "search", "stats"],
+    ),
     ("installs", &["list"]),
     ("subscriptions", &["list"]),
     ("stats", &["top", "me", "defs", "overview"]),
@@ -89,19 +105,74 @@ const READS: &[(&str, &[&str])] = &[
 
 /// Types whose `list` / `ls` / `get` read one kind of content.
 const CONTENT_TYPES: [&str; 17] = [
-    "asset", "mod", "server", "community", "article", "collection", "group", "favorite", "filter",
-    "comment", "review", "tag", "release", "media", "template", "reviews", "report",
+    "asset",
+    "mod",
+    "server",
+    "community",
+    "article",
+    "collection",
+    "group",
+    "favorite",
+    "filter",
+    "comment",
+    "review",
+    "tag",
+    "release",
+    "media",
+    "template",
+    "reviews",
+    "report",
 ];
 
 /// Flags a read may carry. Exact names only: `argparse` accepts any unambiguous
 /// prefix of a long flag, so "not one of the dangerous ones" would not do.
 const READ_FLAGS: &[&str] = &[
-    "-h", "--help", "-q", "--quiet", "-o", "--output", "-s", "--search", "--field", "--page",
-    "--limit", "--all", "--max", "--tag", "--any-tag", "--category", "--community", "--app",
-    "--owner", "--nsfw", "--official", "--sort", "--dir", "--cursor", "--time-range", "--type",
-    "--playable", "--ids", "--slug", "--platform", "--port", "--offline", "--server", "--part",
-    "--status", "--kind", "--range", "--node", "--summary", "--since-hours", "--notes",
-    "--members", "--mod", "--asset", "--timeout", "--anon",
+    "-h",
+    "--help",
+    "-q",
+    "--quiet",
+    "-o",
+    "--output",
+    "-s",
+    "--search",
+    "--field",
+    "--page",
+    "--limit",
+    "--all",
+    "--max",
+    "--tag",
+    "--any-tag",
+    "--category",
+    "--community",
+    "--app",
+    "--owner",
+    "--nsfw",
+    "--official",
+    "--sort",
+    "--dir",
+    "--cursor",
+    "--time-range",
+    "--type",
+    "--playable",
+    "--ids",
+    "--slug",
+    "--platform",
+    "--port",
+    "--offline",
+    "--server",
+    "--part",
+    "--status",
+    "--kind",
+    "--range",
+    "--node",
+    "--summary",
+    "--since-hours",
+    "--notes",
+    "--members",
+    "--mod",
+    "--asset",
+    "--timeout",
+    "--anon",
 ];
 
 /// Whether the user must confirm a line in a native dialog before it runs.
@@ -160,7 +231,10 @@ pub fn confirmation_line(redacted: &[String]) -> String {
     let head: String = line.iter().take(HEAD).collect();
     let tail: String = line.iter().skip(line.len() - TAIL).collect();
 
-    format!("{head} [{} characters not shown] {tail}", line.len() - HEAD - TAIL)
+    format!(
+        "{head} [{} characters not shown] {tail}",
+        line.len() - HEAD - TAIL
+    )
 }
 
 // ---- Splitting ---------------------------------------------------------------
@@ -1224,7 +1298,6 @@ mod tests {
             assert!(!super::needs_confirmation(&split(line)), "{line}");
         }
         for line in [
-            "",
             "files upload /etc/passwd",
             "file upload /etc/passwd",
             "mod delete 4",
@@ -1240,11 +1313,13 @@ mod tests {
         ] {
             assert!(super::needs_confirmation(&split(line)), "{line}");
         }
+        assert!(super::needs_confirmation(&[]));
     }
 
     #[test]
     fn the_dialog_line_cannot_be_forged() {
-        let shown = super::confirmation_line(&["a\nb\u{202e}".into(), "x".repeat(2000), "END".into()]);
+        let shown =
+            super::confirmation_line(&["a\nb\u{202e}".into(), "x".repeat(2000), "END".into()]);
 
         assert!(shown.starts_with("tmc a?b?"));
         assert!(shown.ends_with("END"));
