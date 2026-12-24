@@ -163,9 +163,18 @@ pub fn settings_set_download_dir(
 }
 
 #[tauri::command]
-pub fn settings_reset(app: AppHandle, state: State<'_, AppState>) -> AppResult<AppSettings> {
+pub async fn settings_reset(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> AppResult<AppSettings> {
     let fresh = state.settings.reset()?;
+
+    // Everything `settings_patch` and the download setters push takes hold now.
     state.audit.set_verbose(fresh.verbose_logging);
+    state
+        .plugins
+        .set_require_signed(fresh.require_signed_plugins);
+    crate::commands::downloads::apply_limits(&state).await;
 
     #[cfg(desktop)]
     crate::notifier::apply(&app);

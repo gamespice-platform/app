@@ -347,11 +347,8 @@ async fn report_soon(app: &tauri::AppHandle, now: bool) {
     }
 }
 
-/// Restore the queue from the last session and apply the saved limits.
-///
-/// Called once at startup. Paused rows come back paused; everything else that
-/// was unfinished goes back in the queue and starts on its own.
-pub async fn restore(state: &AppState) {
+/// Push the saved speed limit and concurrency into the queue.
+pub(crate) async fn apply_limits(state: &AppState) {
     let settings = state.settings.get();
 
     state
@@ -363,6 +360,14 @@ pub async fn restore(state: &AppState) {
         .downloads
         .set_concurrency(settings.download_concurrency as usize)
         .await;
+}
+
+/// Restore the queue from the last session and apply the saved limits.
+///
+/// Called once at startup. Paused rows come back paused; everything else that
+/// was unfinished goes back in the queue and starts on its own.
+pub async fn restore(state: &AppState) {
+    apply_limits(state).await;
 
     let Ok(stored) = state.library.download_list() else {
         return;

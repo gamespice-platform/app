@@ -36,7 +36,13 @@ const NOTIFY_ROWS: { key: keyof UserSettingsT; label: string; hint?: string }[] 
 
 export default function AccountSettingsRoute() {
     const { status, user, signIn, signOut } = useAuth()
-    const { user: synced, userPending, setUser } = useSettings()
+    const {
+        user: synced,
+        userPending,
+        userFailed,
+        retryUser,
+        setUser,
+    } = useSettings()
     const env = useApiEnv()
 
     if (status !== 'signedIn')
@@ -82,7 +88,14 @@ export default function AccountSettingsRoute() {
                 />
             </Section>
 
-            {userPending || !synced ? (
+            {userFailed ? (
+                <p role="alert" className="text-sm text-danger">
+                    Could not load your settings.{' '}
+                    <button type="button" onClick={retryUser} className="underline">
+                        Try again
+                    </button>
+                </p>
+            ) : userPending || !synced ? (
                 <p className="text-sm text-muted">Loading your settings…</p>
             ) : (
                 <Section title="Notifications">

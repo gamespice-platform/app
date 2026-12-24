@@ -10,6 +10,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '~/lib/api/client'
+import { messageOf } from '~/lib/ipc'
 import { ipc } from '~/lib/ipc/commands'
 import type { AppSettingsT } from '~/lib/ipc/schemas'
 import type { UserSettingsT } from '~/lib/api/contract'
@@ -36,6 +37,11 @@ type SettingsContextT = {
     user: UserSettingsT | null
     /** True while the account's settings are being fetched or are unavailable. */
     userPending: boolean
+    /** The account's settings could not be read; `retryUser` asks again. */
+    userFailed: boolean
+    retryUser: () => void
+    /** Why the last `setApp`, `setUser` or `resetApp` did not take, if it did not. */
+    saveError: string | null
     setApp: (
         patch: Partial<
             Omit<
@@ -80,6 +86,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const queryClient = useQueryClient()
 
     const [app, setAppState] = useState<AppSettingsT | null>(null)
+    const [saveError, setSaveError] = useState<string | null>(null)
+
+    // The controls call these with `void`, so a refusal has to land somewhere.
+    const attempt = useCallback(async (write: () => Promise<void>) => {
+        try {
+            await write()
+            setSaveError(null)
+        } catch (err) {
+            setSaveError(messageOf(err))
+        }
+    }, [])
 
     useEffect(() => {
         void ipc
@@ -112,10 +129,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
                     'gameDirs' | 'downloadDir' | 'updaterEndpoint' | 'updaterPubkey'
                 >
             >
-        ) => {
-            setAppState(await ipc.settingsPatch(patch))
-        },
-        []
+        ) =>
+            attempt(async () => setAppState(await ipc.settingsPatch(patch))),
+        [attempt]
     )
 
     const setGameDir = useCallback(
@@ -129,9 +145,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setAppState(await ipc.settingsSetDownloadDir(dir))
     }, [])
 
-    const resetApp = useCallback(async () => {
-        setAppState(await ipc.settingsReset())
-    }, [])
+    const resetApp = useCallback(
+        () => attempt(async () => setAppState(await ipc.settingsReset())),
+        [attempt]
+    )
 
     const reloadApp = useCallback(async () => {
         // A failure leaves the previous settings in place rather than blanking
@@ -140,18 +157,22 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }, [])
 
     const setUser = useCallback(
-        async (patch: Partial<UserSettingsT>) => {
-            const next = await api.updateSettings(patch)
+        (patch: Partial<UserSettingsT>) =>
+            attempt(async () => {
+                const next = await api.updateSettings(patch)
 
             // Write the server's answer back rather than the optimistic patch:
             // the server clamps and normalises, and showing the unclamped value
             // would leave the UI disagreeing with the account until a refetch.
-            queryClient.setQueryData(['me'], (old: unknown) =>
-                old && typeof old === 'object' ? { ...old, settings: next } : old
-            )
-        },
-        [queryClient]
+                queryClient.setQueryData(['me'], (old: unknown) =>
+                    old && typeof old === 'object'
+                        ? { ...old, settings: next }
+                        : old
+                )
+            }),
+        [attempt, queryClient]
     )
+    const { refetch: refetchMe } = me
 
     /*
      * Theme and scale are applied to the document here rather than in a
@@ -237,6 +258,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             // Never show a previous account's settings once signed out.
             user: status === 'signedIn' ? (me.data?.settings ?? null) : null,
             userPending: status === 'signedIn' && !me.data,
+            userFailed: status === 'signedIn' && !me.data && me.isError,
+            retryUser: () => void refetchMe(),
+            saveError,
             setApp,
             setUser,
             resetApp,
@@ -247,6 +271,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         [
             app,
             me.data,
+            me.isError,
+            refetchMe,
+            saveError,
             status,
             setApp,
             setUser,

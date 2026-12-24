@@ -3,6 +3,7 @@ import { Skeleton } from '~/components/skeleton'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@modcommunity/shared'
 
+import { messageOf } from '~/lib/ipc'
 import { ipc } from '~/lib/ipc/commands'
 import { useApiEnv } from '~/lib/api/env'
 import { useSettings } from '~/lib/settings/provider'
@@ -178,6 +179,7 @@ export default function AppSettingsRoute() {
     const env = useApiEnv()
     const desktop = useIsDesktop()
     const queryClient = useQueryClient()
+    const [confirmReset, setConfirmReset] = useState(false)
 
     // The OS holds this one, not settings.json: a login entry can be removed
     // from outside the app, and the toggle should show what is really there.
@@ -520,6 +522,11 @@ export default function AppSettingsRoute() {
                 <Section title="Startup">
                     <Row
                         label="Start GameSpice when I log in"
+                        hint={
+                            startOnBootSet.error
+                                ? messageOf(startOnBootSet.error)
+                                : undefined
+                        }
                         control={
                             <Toggle
                                 label="Start GameSpice when I log in"
@@ -601,12 +608,33 @@ export default function AppSettingsRoute() {
             )}
 
             <div>
-                <Button btnType="danger" onClick={() => void resetApp()}>
-                    Reset app settings
-                </Button>
+                {confirmReset ? (
+                    <div className="flex items-center gap-2 text-xs">
+                        <span className="text-muted">Reset every app setting?</span>
+                        <Button
+                            btnType="danger"
+                            onClick={() => {
+                                setConfirmReset(false)
+                                void resetApp()
+                            }}
+                        >
+                            Reset
+                        </Button>
+                        <Button
+                            btnType="secondary"
+                            onClick={() => setConfirmReset(false)}
+                        >
+                            Keep
+                        </Button>
+                    </div>
+                ) : (
+                    <Button btnType="danger" onClick={() => setConfirmReset(true)}>
+                        Reset app settings
+                    </Button>
+                )}
                 <p className="mt-1 text-xs text-muted">
-                    Does not sign you out, remove plugins, or touch your account
-                    settings.
+                    Keeps your game and download folders. Does not sign you out,
+                    remove plugins, or touch your account settings.
                 </p>
             </div>
         </>

@@ -6,7 +6,7 @@ use tmc_core::logging::{LogEntry, LogLevel};
 
 use crate::state::AppState;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn log_read(
     state: State<'_, AppState>,
     limit: Option<usize>,

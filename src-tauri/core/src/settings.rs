@@ -508,7 +508,11 @@ impl SettingsStore {
          * by hand, and no command can put them back.
          */
         let kept = self.get();
+        // The folders are kept too: every install and plugin grant is anchored
+        // to them, and they are not preferences with a default to go back to.
         let fresh = AppSettings {
+            game_dirs: kept.game_dirs,
+            download_dir: kept.download_dir,
             updater_endpoint: kept.updater_endpoint,
             updater_pubkey: kept.updater_pubkey,
             ..AppSettings::default()
@@ -637,6 +641,23 @@ mod tests {
 
     /// The refusal must be scoped to those two fields and nothing else, or
     /// every ordinary settings screen breaks.
+    #[test]
+    fn reset_keeps_the_folders_installs_are_anchored_to() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let file = tmp.path().join("settings.json");
+        std::fs::write(
+            &file,
+            r#"{"gameDirs":{"7":"/games/seven"},"downloadDir":"/dl","theme":"light"}"#,
+        )
+        .expect("seed");
+
+        let fresh = SettingsStore::load(file).reset().expect("reset");
+
+        assert_eq!(fresh.game_dirs.len(), 1);
+        assert_eq!(fresh.download_dir.as_deref(), Some("/dl"));
+        assert_eq!(fresh.theme, AppSettings::default().theme);
+    }
+
     #[test]
     fn an_ordinary_patch_still_applies() {
         let store = TempStore::new("ordinary");

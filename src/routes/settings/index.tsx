@@ -7,6 +7,8 @@ import {
     FiUser,
 } from 'react-icons/fi'
 
+import { useSettings } from '~/lib/settings/provider'
+
 /**
  * Settings, split the way the data is split.
  *
@@ -26,6 +28,8 @@ const PANES = [
 
 /** A side list of panes on a wide window; a scrolling pill row on a phone. */
 export default function SettingsLayout() {
+    const { saveError } = useSettings()
+
     return (
         <div className="flex h-full flex-col md:flex-row">
             <nav
@@ -54,6 +58,14 @@ export default function SettingsLayout() {
 
             <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
                 <div className="mx-auto flex max-w-2xl flex-col gap-6">
+                    {saveError && (
+                        <p
+                            role="alert"
+                            className="rounded-lg border border-danger p-3 text-xs text-danger"
+                        >
+                            Not saved. {saveError}
+                        </p>
+                    )}
                     <Outlet />
                 </div>
             </div>
