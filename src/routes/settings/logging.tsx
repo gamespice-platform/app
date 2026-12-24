@@ -119,7 +119,7 @@ export default function LoggingRoute() {
                     Nothing recorded at this level yet.
                 </p>
             ) : (
-                <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+                <ul className="flex flex-col divide-y divide-border overflow-hidden gs-panel">
                     {entries.data?.map((entry, index) => (
                         <LogRow key={`${entry.at}-${index}`} entry={entry} />
                     ))}

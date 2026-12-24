@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -9,6 +9,7 @@ import {
     type StudioHostT,
 } from '@modcommunity/shared/avatar'
 
+import { LookStudio } from '~/components/avatar-look-studio'
 import { BTN_GHOST, BTN_PRIMARY } from '~/components/play-center'
 import { useApiEnv } from '~/lib/api/env'
 import { useAuth } from '~/lib/auth/provider'
@@ -106,11 +107,38 @@ function Frame({
     )
 }
 
-/** `/avatar`: the member's own figure, wearables, emotes and outfits. */
+const MEMBER_VIEWS = [
+    { key: 'studio', label: 'Studio' },
+    { key: 'profile', label: 'Profile figure and outfits' },
+] as const
+
+/**
+ * `/avatar`: the Studio (the look games draw), and the profile figure with its
+ * wearables, emotes and outfits.
+ */
 export function MemberAvatarPage() {
+    const [view, setView] = useState<'studio' | 'profile'>('studio')
+
     return (
         <Frame appId={null} back="/me">
-            {(base) => <MemberBody base={base} />}
+            {(base) => (
+                <>
+                    <div role="group" aria-label="Editor" className="mb-4 flex flex-wrap gap-2">
+                        {MEMBER_VIEWS.map((v) => (
+                            <button
+                                key={v.key}
+                                type="button"
+                                aria-pressed={view === v.key}
+                                className={view === v.key ? BTN_PRIMARY : BTN_GHOST}
+                                onClick={() => setView(v.key)}
+                            >
+                                {v.label}
+                            </button>
+                        ))}
+                    </div>
+                    {view === 'studio' ? <LookStudio /> : <MemberBody base={base} />}
+                </>
+            )}
         </Frame>
     )
 }

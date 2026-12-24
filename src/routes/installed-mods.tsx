@@ -121,7 +121,7 @@ export default function InstalledModsRoute() {
         <div className="flex flex-col gap-3 p-3">
             <header className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                    <h1 className="text-lg font-bold">Mods</h1>
+                    <h1 className="gs-title">Mods</h1>
                     <p className="text-xs text-muted">
                         Every mod installed on this device, for each game: the ones you subscribed to and the ones
                         you imported.
@@ -162,7 +162,7 @@ export default function InstalledModsRoute() {
                             if (e.key === 'Enter') e.currentTarget.blur()
                         }}
                         placeholder="Search installed mods"
-                        className="w-full rounded-lg border border-border bg-surface-2 py-1.5 pl-8 pr-8 text-xs"
+                        className="w-full rounded-lg border border-border bg-surface-secondary py-1.5 pl-8 pr-8 text-xs"
                     />
                     {draft && (
                         <button

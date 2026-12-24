@@ -65,7 +65,7 @@ function Pill({
     title?: string
 }) {
     const cls = {
-        muted: 'border-border bg-surface-2 text-muted',
+        muted: 'border-border bg-surface-secondary text-muted',
         accent: 'border-accent/40 bg-accent/10 text-accent',
         success: 'border-success/40 bg-success/10 text-success',
         warning: 'border-warning/40 bg-warning/10 text-warning',
@@ -112,7 +112,7 @@ function Occupancy({
                     </span>
                 )}
             </div>
-            <div className="h-1 overflow-hidden rounded-full bg-surface-2">
+            <div className="h-1 overflow-hidden rounded-full bg-surface-secondary">
                 {!offline && (
                     <div
                         className={`h-full rounded-full ${tone}`}
@@ -137,9 +137,9 @@ function ModePills({ modes }: { modes: PlayAppRowT['modes'] }) {
 }
 
 const BTN_PRIMARY =
-    'inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 font-semibold text-accent-foreground transition hover:brightness-110 disabled:opacity-50'
+    'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-1.5 font-semibold text-accent-foreground transition hover:brightness-110 active:scale-[0.98] disabled:opacity-50'
 const BTN_GHOST =
-    'inline-flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 font-medium transition hover:border-accent disabled:opacity-50'
+    'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-border px-4 py-1.5 font-medium transition hover:border-accent hover:bg-surface-hover active:scale-[0.98] disabled:opacity-50'
 
 export { BTN_GHOST, BTN_PRIMARY }
 
@@ -165,7 +165,7 @@ export function GameCard({
     const canQuick = listed !== false && app.serverCnt > 0
     return (
         <article className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface transition duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-lg hover:shadow-black/20">
-            <div className="relative aspect-[16/8] w-full overflow-hidden bg-surface-2">
+            <div className="relative aspect-[16/8] w-full overflow-hidden bg-surface-secondary">
                 {art ? (
                     <img
                         src={art}
@@ -348,7 +348,7 @@ export function PlatformGameCard({
             className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-md transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/30"
             style={{ borderTopColor: look.accent, borderTopWidth: 3 }}
         >
-            <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface-2">
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface-secondary">
                 {art ? (
                     <img
                         src={art}
@@ -449,7 +449,7 @@ export function PlatformGameCard({
 /* ------------------------------------------------------------------------ */
 
 const ROW =
-    'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-surface px-3.5 py-3 transition hover:border-accent/50'
+    'flex flex-wrap items-center gap-x-4 gap-y-2 gs-panel px-3.5 py-3 transition hover:border-accent/50'
 
 export function ServerRow({
     server,
@@ -627,7 +627,7 @@ function Face({ name }: { name: string | null }) {
     return (
         <span
             aria-hidden
-            className="flex size-6 items-center justify-center rounded-full border-2 border-surface bg-surface-2 text-[10px] font-semibold"
+            className="flex size-6 items-center justify-center rounded-full border-2 border-surface bg-surface-secondary text-[10px] font-semibold"
         >
             {(name ?? '?').slice(0, 1).toUpperCase()}
         </span>
@@ -699,7 +699,7 @@ export function PartyBar({
                     <Face key={p.userId} name={p.name} />
                 ))}
                 {party.present.length > 5 && (
-                    <span className="flex size-6 items-center justify-center rounded-full border-2 border-surface bg-surface-2 text-[10px]">
+                    <span className="flex size-6 items-center justify-center rounded-full border-2 border-surface bg-surface-secondary text-[10px]">
                         +{party.present.length - 5}
                     </span>
                 )}
@@ -809,7 +809,7 @@ export function QuickMatchDialog({
                         type="button"
                         onClick={onClose}
                         aria-label="Close"
-                        className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-foreground"
+                        className="rounded-md p-1.5 text-muted hover:bg-surface-secondary hover:text-foreground"
                     >
                         <FiX className="size-4" />
                     </button>

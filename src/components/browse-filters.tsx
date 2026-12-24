@@ -119,7 +119,7 @@ function Check({
 }
 
 const inputClass =
-    'w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm'
+    'w-full gs-card px-2 py-1.5 text-sm'
 
 /** A `min`–`max` pair, which is two fields but one idea. */
 function Range({

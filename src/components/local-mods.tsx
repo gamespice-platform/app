@@ -256,7 +256,7 @@ export default function LocalMods({
     )
 
     return (
-        <section className="rounded-xl border border-border bg-surface">
+        <section className="gs-panel">
             <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3">
                 <div>
                     <h3 className="flex items-center gap-1.5 text-xs font-semibold">
@@ -357,7 +357,7 @@ export default function LocalMods({
                         {rows.map((mod) => (
                             <div
                                 key={mod.id}
-                                className="rounded-lg border border-border bg-surface-2 p-2.5"
+                                className="rounded-lg border border-border bg-surface-secondary p-2.5"
                             >
                                 <div className="flex items-start gap-2">
                                     <div className="min-w-0 flex-1">
@@ -488,7 +488,7 @@ function ManagerRow({
     onScan: () => void
 }) {
     return (
-        <div className="rounded-lg border border-border bg-surface-2 p-2.5">
+        <div className="rounded-lg border border-border bg-surface-secondary p-2.5">
             <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium">{manager.label}</p>

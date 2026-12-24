@@ -55,7 +55,7 @@ export default function InstallConsentDialog({
                 aria-label={ct('catalog.consent.title', { title })}
                 tabIndex={-1}
                 data-testid="install-consent"
-                className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-3 rounded-xl border border-border bg-surface p-4 focus:outline-none"
+                className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-3 gs-panel p-4 focus:outline-none"
             >
                 <h2 className="text-sm font-semibold">
                     {ct('catalog.consent.title', { title })}
@@ -75,7 +75,7 @@ export default function InstallConsentDialog({
                 {plan.exec && (
                     <p
                         data-testid="consent-exec"
-                        className="rounded-lg border border-warning/50 bg-surface-2 px-3 py-2 text-xs"
+                        className="rounded-lg border border-warning/50 bg-surface-secondary px-3 py-2 text-xs"
                     >
                         {ct('catalog.consent.exec', { host: execHost(plan) })}
                     </p>

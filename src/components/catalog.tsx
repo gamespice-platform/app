@@ -368,7 +368,7 @@ export default function Catalog() {
                             value={draft}
                             onChange={(e) => setTyped(e.target.value)}
                             placeholder="Search games and apps"
-                            className="w-full rounded-lg border border-border bg-surface-2 py-1.5 pl-8 pr-8 text-xs"
+                            className="w-full rounded-lg border border-border bg-surface-secondary py-1.5 pl-8 pr-8 text-xs"
                         />
                         {draft && (
                             <button
@@ -417,7 +417,7 @@ export default function Catalog() {
                 <Tabs tab={tab} counts={counts} onChange={(t) => set('tab', t === 'all' ? null : t)} />
 
                 {!playEnabled && (
-                    <p className="rounded-lg border border-border bg-surface-2 px-3 py-2 text-[11px] text-muted">
+                    <p className="rounded-lg border border-border bg-surface-secondary px-3 py-2 text-[11px] text-muted">
                         Playing games from the app is switched off site-wide at the moment, so no Play buttons are
                         shown. Everything else on this screen still works.
                     </p>
@@ -504,7 +504,7 @@ export default function Catalog() {
             {finding && (
                 <div
                     role="status"
-                    className="fixed bottom-4 right-4 z-50 rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-lg"
+                    className="fixed bottom-4 right-4 z-50 gs-card px-3 py-2 text-xs shadow-lg"
                 >
                     Finding the best server…
                 </div>
@@ -579,12 +579,12 @@ function Tabs({
                         tabIndex={active ? 0 : -1}
                         onClick={() => onChange(t)}
                         className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
-                            active ? 'bg-accent text-accent-foreground' : 'text-muted hover:bg-surface-2 hover:text-foreground'
+                            active ? 'bg-accent text-accent-foreground' : 'text-muted hover:bg-surface-secondary hover:text-foreground'
                         }`}
                     >
                         {CATALOG_TAB_LABELS[t]}
                         <span
-                            className={`rounded-full px-1.5 text-[10px] ${active ? 'bg-black/20' : 'bg-surface-2'}`}
+                            className={`rounded-full px-1.5 text-[10px] ${active ? 'bg-black/20' : 'bg-surface-secondary'}`}
                         >
                             {counts[t]}
                         </span>

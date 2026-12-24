@@ -76,7 +76,7 @@ export function StatsRoute() {
     return (
         <div className="flex flex-col gap-6 p-4">
             <header>
-                <h1 className="text-lg font-bold">Stats</h1>
+                <h1 className="gs-title">Stats</h1>
                 <p className="text-xs text-muted">
                     Your play, game by game: days played, streaks, achievements
                     and where you rank.
@@ -486,7 +486,7 @@ export function GameStatsRoute() {
                             {mine.data?.stats.map((s) => (
                                 <div
                                     key={s.key}
-                                    className="rounded-xl bg-surface-2 px-3 py-2"
+                                    className="rounded-xl bg-surface-secondary px-3 py-2"
                                 >
                                     <dt className="truncate text-[11px] text-muted">
                                         {s.name}
@@ -614,7 +614,7 @@ function AchRow({
                 ) : done ? (
                     <FiAward aria-hidden />
                 ) : (
-                    <span className="flex size-full items-center justify-center bg-surface-2 text-muted">
+                    <span className="flex size-full items-center justify-center bg-surface-secondary text-muted">
                         <FiLock aria-hidden />
                     </span>
                 )}
@@ -629,7 +629,7 @@ function AchRow({
                 <p className="text-[11px] text-muted">{meta}</p>
             </div>
             <span
-                className={`rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${done ? 'bg-accent/15 text-accent' : 'bg-surface-2 text-muted'}`}
+                className={`rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${done ? 'bg-accent/15 text-accent' : 'bg-surface-secondary text-muted'}`}
             >
                 {points}
             </span>
@@ -695,7 +695,7 @@ function Panel({
 
 function Mini({ label, value }: { label: string; value: string }) {
     return (
-        <div className="rounded-lg bg-surface-2 px-2 py-1.5">
+        <div className="rounded-lg bg-surface-secondary px-2 py-1.5">
             <dt className="text-[10px] uppercase tracking-wide text-muted">
                 {label}
             </dt>

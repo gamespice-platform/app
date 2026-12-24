@@ -290,7 +290,7 @@ export default function ScanDialog({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-            <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-surface">
+            <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden gs-panel">
                 <header className="flex items-center justify-between border-b border-border p-4">
                     <div>
                         <h2 className="text-sm font-semibold">Find games</h2>
@@ -304,7 +304,7 @@ export default function ScanDialog({
                         type="button"
                         onClick={onClose}
                         aria-label="Close"
-                        className="rounded-lg p-1.5 text-muted hover:bg-surface-2"
+                        className="rounded-lg p-1.5 text-muted hover:bg-surface-secondary"
                     >
                         <FiX className="size-4" />
                     </button>
@@ -401,7 +401,7 @@ export default function ScanDialog({
                         </div>
 
                         {phase === 'scanning' && (
-                            <div className="mt-3 rounded-lg border border-border bg-surface-2 p-2.5">
+                            <div className="mt-3 rounded-lg border border-border bg-surface-secondary p-2.5">
                                 <p className="truncate text-[11px] text-muted">
                                     {progress
                                         ? `${progress.dirs.toLocaleString()} folders · ${progress.path}`
@@ -489,7 +489,7 @@ export default function ScanDialog({
                                                     <span className="truncate font-medium">
                                                         {game.name}
                                                     </span>
-                                                    <span className="shrink-0 rounded bg-surface-2 px-1 text-[10px] text-muted">
+                                                    <span className="shrink-0 rounded bg-surface-secondary px-1 text-[10px] text-muted">
                                                         {game.source}
                                                     </span>
                                                 </span>

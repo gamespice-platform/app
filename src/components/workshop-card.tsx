@@ -38,7 +38,7 @@ export type PackCardProps = {
 }
 
 const chip =
-    'inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted'
+    'inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] text-muted'
 const overlay =
     'rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm'
 
@@ -46,14 +46,14 @@ export function PackCardSkeleton() {
     return (
         <li
             aria-hidden="true"
-            className="overflow-hidden rounded-xl border border-border bg-surface motion-safe:animate-pulse"
+            className="overflow-hidden gs-panel motion-safe:animate-pulse"
         >
-            <div className="aspect-video w-full bg-surface-2" />
+            <div className="aspect-video w-full bg-surface-secondary" />
             <div className="flex flex-col gap-2 p-3">
-                <div className="h-4 w-2/3 rounded bg-surface-2" />
-                <div className="h-3 w-full rounded bg-surface-2" />
-                <div className="h-3 w-4/5 rounded bg-surface-2" />
-                <div className="h-8 w-full rounded bg-surface-2" />
+                <div className="h-4 w-2/3 rounded bg-surface-secondary" />
+                <div className="h-3 w-full rounded bg-surface-secondary" />
+                <div className="h-3 w-4/5 rounded bg-surface-secondary" />
+                <div className="h-8 w-full rounded bg-surface-secondary" />
             </div>
         </li>
     )
@@ -70,12 +70,12 @@ export function PackCard(p: PackCardProps) {
     return (
         <li
             data-testid={p.testId}
-            className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition duration-200 motion-safe:hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-lg focus-within:border-accent/60 motion-reduce:transition-none"
+            className="group flex flex-col overflow-hidden gs-panel transition duration-200 motion-safe:hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-lg focus-within:border-accent/60 motion-reduce:transition-none"
         >
             <Link
                 to={p.href}
                 aria-label={`${p.name}, open pack page`}
-                className="relative block aspect-video w-full overflow-hidden bg-surface-2 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="relative block aspect-video w-full overflow-hidden bg-surface-secondary outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 style={
                     showImage
                         ? undefined
@@ -146,7 +146,7 @@ export function PackCard(p: PackCardProps) {
                         ) : (
                             <span
                                 aria-hidden="true"
-                                className="flex size-5 items-center justify-center rounded-full bg-surface-2 text-[9px] font-bold"
+                                className="flex size-5 items-center justify-center rounded-full bg-surface-secondary text-[9px] font-bold"
                             >
                                 {initials(p.author.name)}
                             </span>

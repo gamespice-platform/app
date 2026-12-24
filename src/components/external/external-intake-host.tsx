@@ -106,7 +106,7 @@ export function ExternalIntakeHost({
                 <div
                     role="status"
                     aria-live="polite"
-                    className="fixed bottom-4 right-4 z-50 flex max-w-sm items-center gap-2 rounded-xl border border-border bg-surface p-3 text-sm shadow-lg"
+                    className="fixed bottom-4 right-4 z-50 flex max-w-sm items-center gap-2 gs-panel p-3 text-sm shadow-lg"
                 >
                     {state.phase === 'working' && <span>{state.label}...</span>}
                     {state.phase === 'done' && (

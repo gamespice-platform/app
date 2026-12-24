@@ -49,7 +49,7 @@ export default function Dependencies({ items }: { items: ContentDependencyT[] })
             )}
 
             {needs.length > 0 && (
-                <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+                <ul className="flex flex-col divide-y divide-border overflow-hidden gs-panel">
                     {needs.map((item) => (
                         <li key={`${item.kind}:${item.id}`} className="p-3">
                             <Row item={item} />

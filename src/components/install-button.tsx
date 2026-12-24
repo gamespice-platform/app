@@ -130,7 +130,7 @@ export default function InstallButton({
 
     if (confirming)
         return (
-            <div className="flex w-full flex-col gap-2 rounded-lg border border-border bg-surface p-3 text-xs">
+            <div className="flex w-full flex-col gap-2 gs-card p-3 text-xs">
                 <p className="font-medium">Install with “{match.name}”?</p>
 
                 <ul className="flex list-disc flex-col gap-0.5 pl-4 text-muted">

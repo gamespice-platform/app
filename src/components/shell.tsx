@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { FiChevronRight, FiUser } from 'react-icons/fi'
+import { FiChevronRight, FiSearch, FiUser } from 'react-icons/fi'
 
 import { MessagesBadge } from '~/components/chat/unread-badge'
 import { useAuth } from '~/lib/auth/provider'
@@ -13,7 +13,8 @@ import { GsLogo } from './gs-logo'
 import Titlebar, { WindowResizeEdges } from './titlebar'
 import UpdateBanner from './update-banner'
 import OfflineBanner from './offline-banner'
-import { COMPACT, RAIL, isActive, isWithin, isOwn, type NavNode } from '~/lib/nav'
+import QuickJump from './quick-jump'
+import { COMPACT, RAIL, RAIL_SECTIONS, isActive, isWithin, isOwn, type NavNode } from '~/lib/nav'
 
 /**
  * The app's chrome.
@@ -72,7 +73,7 @@ function collapsibleIds(nodes: NavNode[]): string[] {
 }
 
 const rowBase =
-    'no-drag flex min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors'
+    'no-drag flex min-w-0 items-center gap-3 rounded-full px-3 py-2 text-sm transition-colors'
 const rowOn = 'gs-rail-on'
 // A parent of the active child: visible without competing with the child.
 const rowSoft = 'bg-accent/15 text-foreground'
@@ -237,15 +238,20 @@ function Rail({ pathname }: { pathname: string }) {
         })
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 text-sm">
-            {RAIL.map((node) => (
-                <RailItem
-                    key={node.id}
-                    node={node}
-                    pathname={pathname}
-                    open={open}
-                    toggle={toggle}
-                />
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 text-sm">
+            {RAIL_SECTIONS.map((section) => (
+                <div key={section.label} className="flex flex-col gap-0.5">
+                    <p className="gs-eyebrow px-3 pb-1">{section.label}</p>
+                    {section.nodes.map((node) => (
+                        <RailItem
+                            key={node.id}
+                            node={node}
+                            pathname={pathname}
+                            open={open}
+                            toggle={toggle}
+                        />
+                    ))}
+                </div>
             ))}
         </div>
     )
@@ -264,6 +270,20 @@ export default function Shell() {
      * that is not one of a handful of bounded shapes.
      */
     useDeepLink()
+
+    const [jumping, setJumping] = useState(false)
+
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault()
+                setJumping(true)
+            }
+        }
+        window.addEventListener('keydown', onKey)
+
+        return () => window.removeEventListener('keydown', onKey)
+    }, [])
 
     /*
      * On desktop the app draws its own frame — see components/titlebar. The
@@ -287,7 +307,7 @@ export default function Shell() {
                 }}
             >
                 {!compact && (
-                    <nav className="flex w-56 shrink-0 flex-col border-r border-border bg-surface">
+                    <nav className="flex w-60 shrink-0 flex-col border-r border-border bg-surface/80 backdrop-blur">
                         <div
                             className="flex shrink-0 items-center gap-2 px-4 py-4"
                             style={{
@@ -301,6 +321,16 @@ export default function Shell() {
                                 Game<span className="gs-flame-text">Spice</span>
                             </span>
                         </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setJumping(true)}
+                            className="no-drag mx-3 mb-3 flex shrink-0 items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-2 text-xs text-muted transition-colors hover:border-accent hover:text-foreground"
+                        >
+                            <FiSearch className="size-3.5" aria-hidden />
+                            <span className="flex-1 text-left">Jump to</span>
+                            <kbd className="rounded border border-border px-1 text-[0.6rem]">Ctrl K</kbd>
+                        </button>
 
                         <Rail pathname={pathname} />
 
@@ -370,36 +400,39 @@ export default function Shell() {
                     </div>
 
                     {compact && (
-                        <nav
-                            className="flex shrink-0 items-stretch border-t border-border bg-surface"
-                            style={{ paddingBottom: 'var(--safe-bottom)' }}
+                        <div
+                            className="shrink-0 px-3 pb-2"
+                            style={{ paddingBottom: 'calc(0.5rem + var(--safe-bottom))' }}
                         >
-                            {COMPACT.map((tab) => (
-                                <NavLink
-                                    key={tab.to}
-                                    to={tab.to}
-                                    className={`flex flex-1 flex-col items-center gap-1 py-2 text-[0.65rem] transition-colors ${
-                                        isActive(tab, pathname)
-                                            ? 'text-accent'
-                                            : 'text-muted'
-                                    }`}
-                                >
-                                    <span className="relative">
-                                        <tab.icon className="size-5" />
-                                        {tab.id === 'library' &&
-                                            downloads.active > 0 && (
+                            <nav className="gs-capsule flex items-stretch gap-1 p-1">
+                                {COMPACT.map((tab) => (
+                                    <NavLink
+                                        key={tab.to}
+                                        to={tab.to}
+                                        className={`flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[0.65rem] transition-colors ${
+                                            isActive(tab, pathname)
+                                                ? 'gs-rail-on'
+                                                : 'text-muted hover:text-foreground'
+                                        }`}
+                                    >
+                                        <span className="relative">
+                                            <tab.icon className="size-5" />
+                                            {tab.id === 'library' && downloads.active > 0 && (
                                                 <span className="absolute -right-2 -top-1 min-w-3.5 rounded-full bg-accent px-1 text-[0.55rem] font-medium leading-tight text-accent-foreground">
                                                     {downloads.active}
                                                 </span>
                                             )}
-                                    </span>
-                                    {tab.label}
-                                </NavLink>
-                            ))}
-                        </nav>
+                                        </span>
+                                        {tab.label}
+                                    </NavLink>
+                                ))}
+                            </nav>
+                        </div>
                     )}
                 </main>
             </div>
+
+            {jumping && <QuickJump onClose={() => setJumping(false)} />}
         </div>
     )
 }

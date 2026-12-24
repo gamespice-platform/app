@@ -116,7 +116,7 @@ function Landing() {
     return (
         <>
             <header>
-                <h1 className="text-lg font-bold">Library</h1>
+                <h1 className="gs-title">Library</h1>
                 <p className="text-xs text-muted">
                     Every game, and what this device does with it: play,
                     install, mod and manage.
@@ -139,7 +139,7 @@ function Header({
 }) {
     return (
         <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
+            <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-border bg-surface p-1">
                 <Tab
                     active={view === 'games'}
                     onClick={() => onChange('games')}
@@ -182,8 +182,8 @@ function Tab({
             type="button"
             onClick={onClick}
             aria-pressed={active}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition ${
-                active ? 'bg-accent text-accent-foreground' : 'text-muted'
+            className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs transition ${
+                active ? 'bg-accent font-semibold text-accent-foreground' : 'text-muted hover:text-foreground'
             }`}
         >
             <Icon className="size-3.5" />

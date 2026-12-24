@@ -301,18 +301,15 @@ export const SETTINGS: NavNode = {
 }
 
 /** Top to bottom, as the rail draws them. */
-export const RAIL: NavNode[] = [
-    LIBRARY,
-    DISCOVER,
-    AVATAR,
-    GAMESPICE_ACCOUNT,
-    STORE,
-    STATS,
-    FRIENDS,
-    MESSAGES,
-    CONSOLE,
-    SETTINGS,
+/** The rail in the groups it is drawn in; the order here is the rail order. */
+export const RAIL_SECTIONS: { label: string; nodes: NavNode[] }[] = [
+    { label: 'Play', nodes: [LIBRARY, STORE] },
+    { label: 'Explore', nodes: [DISCOVER, STATS] },
+    { label: 'Social', nodes: [FRIENDS, MESSAGES] },
+    { label: 'You', nodes: [AVATAR, GAMESPICE_ACCOUNT, CONSOLE, SETTINGS] },
 ]
+
+export const RAIL: NavNode[] = RAIL_SECTIONS.flatMap((section) => section.nodes)
 
 /**
  * The bottom bar: at most five, because past that the labels stop being

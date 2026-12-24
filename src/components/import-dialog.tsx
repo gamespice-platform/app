@@ -214,7 +214,7 @@ export default function ImportDialog({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-            <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-surface">
+            <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden gs-panel">
                 <header className="flex items-center justify-between border-b border-border p-4">
                     <div>
                         <h2 className="text-sm font-semibold">
@@ -233,7 +233,7 @@ export default function ImportDialog({
                         type="button"
                         onClick={onClose}
                         aria-label="Close"
-                        className="rounded-lg p-1.5 text-muted hover:bg-surface-2"
+                        className="rounded-lg p-1.5 text-muted hover:bg-surface-secondary"
                     >
                         <FiX className="size-4" />
                     </button>
@@ -325,7 +325,7 @@ function RowEditor({
           : FiFile
 
     return (
-        <div className="rounded-lg border border-border bg-surface-2 p-3">
+        <div className="rounded-lg border border-border bg-surface-secondary p-3">
             <div className="flex items-start gap-2.5">
                 <input
                     type="checkbox"
@@ -431,7 +431,7 @@ function Outcome({ report }: { report: ImportOutcomeT }) {
             {report.imported.map((mod) => (
                 <div
                     key={mod.id}
-                    className="flex items-center gap-2 rounded-lg border border-border bg-surface-2 p-2.5 text-xs"
+                    className="flex items-center gap-2 rounded-lg border border-border bg-surface-secondary p-2.5 text-xs"
                 >
                     <FiCheck className="size-3.5 shrink-0 text-success" />
                     <span className="min-w-0 flex-1 truncate">{mod.name}</span>

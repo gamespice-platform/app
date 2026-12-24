@@ -375,7 +375,7 @@ function GameRow({
     const updatable = row.status?.updateAvailable ?? false
 
     return (
-        <article className="rounded-xl border border-border bg-surface">
+        <article className="gs-panel">
             <div className="flex items-start gap-3 p-3">
                 <GameIcon
                     app={{ id: row.appId, name: row.name, icon: row.icon }}

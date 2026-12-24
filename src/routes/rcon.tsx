@@ -7,12 +7,12 @@ import {
     FiKey,
     FiPlus,
     FiSend,
-    FiServer,
     FiTrash2,
     FiWifi,
     FiWifiOff,
 } from 'react-icons/fi'
 
+import { EmptyState } from '~/components/states'
 import { ipc } from '~/lib/ipc/commands'
 import { isIpcError, messageOf } from '~/lib/ipc'
 import type { RconHistoryT, RconServerT } from '~/lib/ipc/schemas'
@@ -107,7 +107,7 @@ export default function RconRoute() {
         <div className="flex flex-col gap-4 p-4">
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-lg font-bold">RCON</h1>
+                    <h1 className="gs-title">RCON</h1>
                     <p className="text-xs text-muted">
                         Run commands on servers you administer. Passwords are
                         encrypted on this device and never sent to The Modding
@@ -143,16 +143,12 @@ export default function RconRoute() {
             )}
 
             {servers.length === 0 && !adding && (
-                <div className="rounded-xl border border-dashed border-border p-8 text-center">
-                    <FiServer aria-hidden className="mx-auto size-6 text-muted" />
-                    <p className="mt-2 text-sm">No servers saved yet</p>
-                    <p className="mx-auto mt-1 max-w-md text-xs text-muted">
-                        Add one with its RCON address and password. A server on your
-                        own network is fine — this is the one part of the app that
-                        reaches a local address, because that is where most
-                        people&rsquo;s servers are.
-                    </p>
-                </div>
+                <EmptyState title="No servers saved yet">
+                    Add one with its RCON address and password. A server on your
+                    own network is fine: this is the one part of the app that
+                    reaches a local address, because that is where most
+                    people&rsquo;s servers are.
+                </EmptyState>
             )}
 
             <div className="grid gap-3 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
@@ -410,7 +406,7 @@ export function Console({
 
     return (
         <div className="flex min-w-0 flex-col gap-3">
-            <header className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-3">
+            <header className="flex flex-wrap items-center gap-2 gs-panel p-3">
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{server.name}</p>
                     <p className="selectable truncate text-[0.7rem] text-muted">
@@ -509,7 +505,7 @@ export function Console({
                 </p>
             )}
 
-            <div className="flex h-[26rem] flex-col overflow-hidden rounded-xl border border-border bg-surface-2">
+            <div className="flex h-[26rem] flex-col overflow-hidden rounded-xl border border-border bg-surface-secondary">
                 <div className="flex-1 overflow-y-auto p-3 font-mono text-xs">
                     {lines.length === 0 && (
                         <p className="text-muted">
@@ -629,7 +625,7 @@ function PasswordForm({
 
     return (
         <form
-            className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3"
+            className="flex flex-col gap-2 gs-panel p-3"
             onSubmit={(e) => {
                 e.preventDefault()
                 void save(password)
@@ -799,7 +795,7 @@ export function ServerForm({
 
     return (
         <form
-            className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
+            className="flex flex-col gap-3 gs-panel p-4"
             onSubmit={(e) => {
                 e.preventDefault()
                 void submit()

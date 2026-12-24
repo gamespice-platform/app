@@ -165,7 +165,7 @@ function Row({ row }: { row: SessionRowT }) {
                                 : 'The game printed nothing before it exited.'}
                         </p>
                     ) : (
-                        <pre className="selectable max-h-64 overflow-auto rounded-lg border border-border bg-surface-2 p-2 text-[11px] leading-relaxed">
+                        <pre className="selectable max-h-64 overflow-auto rounded-lg border border-border bg-surface-secondary p-2 text-[11px] leading-relaxed">
                             {log}
                         </pre>
                     )}

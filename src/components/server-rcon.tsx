@@ -51,7 +51,7 @@ export default function ServerRcon({ item }: { item: ContentSummaryT }) {
 
     if (match)
         return (
-            <section className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface p-3 text-xs">
+            <section className="flex flex-wrap items-center gap-3 gs-panel p-3 text-xs">
                 <FiTerminal className="size-4 text-accent" />
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">RCON console</p>

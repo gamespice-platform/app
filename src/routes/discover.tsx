@@ -11,10 +11,10 @@ import { DISCOVER } from '~/lib/nav'
  */
 export default function DiscoverRoute() {
     return (
-        <div className="flex flex-col gap-4 p-4">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 md:p-6">
             <header>
-                <h1 className="text-lg font-bold">Discover</h1>
-                <p className="text-xs text-muted">
+                <h1 className="gs-title">Discover</h1>
+                <p className="text-sm text-muted">
                     Browse what GameSpice hosts.
                 </p>
             </header>

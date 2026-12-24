@@ -5,7 +5,7 @@ import { FiArrowLeft, FiSlash } from 'react-icons/fi'
 import { ChatUnavailable } from '~/components/chat/unavailable'
 import { DmComposer } from '~/components/chat/dm-composer'
 import Markdown from '~/components/markdown'
-import { LoadError, SignInPrompt } from '~/components/states'
+import { EmptyState, LoadError, SignInPrompt } from '~/components/states'
 import { chatApi } from '~/lib/api/chat'
 import type { ChatThreadT } from '~/lib/api/chat-schemas'
 import { useAuth } from '~/lib/auth/provider'
@@ -33,7 +33,7 @@ export default function MessagesRoute() {
     if (status !== 'signedIn')
         return (
             <div className="flex flex-col gap-3 p-3">
-                <h1 className="text-lg font-bold">Messages</h1>
+                <h1 className="gs-title">Messages</h1>
                 <SignInPrompt>Sign in to read and send messages.</SignInPrompt>
             </div>
         )
@@ -68,12 +68,12 @@ function SignedIn() {
 
     return (
         <div className="flex h-full min-h-0 flex-col gap-2 p-3">
-            <h1 className="text-lg font-bold">Messages</h1>
+            <h1 className="gs-title">Messages</h1>
 
             <div className="flex min-h-0 flex-1 gap-3">
                 <aside
                     aria-label="Conversations"
-                    className={`flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-border bg-surface min-[860px]:w-80 min-[860px]:shrink-0 ${open ? 'hidden min-[860px]:flex' : ''}`}
+                    className={`flex min-h-0 w-full flex-col overflow-hidden gs-panel min-[860px]:w-80 min-[860px]:shrink-0 ${open ? 'hidden min-[860px]:flex' : ''}`}
                 >
                     <div role="tablist" className="flex border-b border-border">
                         {(['inbox', 'requests'] as const).map((f) => (
@@ -94,7 +94,7 @@ function SignedIn() {
 
                 <section
                     aria-label="Conversation"
-                    className={`min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border border-border bg-surface ${open ? 'flex' : 'hidden min-[860px]:flex'} flex-col`}
+                    className={`min-h-0 min-w-0 flex-1 overflow-hidden gs-panel ${open ? 'flex' : 'hidden min-[860px]:flex'} flex-col`}
                 >
                     {chatId ? (
                         <Conversation key={chatId} chatId={chatId} thread={thread} onActed={refreshLists} />
@@ -173,9 +173,13 @@ function ThreadList({
 
     if (items.length === 0)
         return (
-            <p className="p-4 text-xs text-muted">
-                {folder === 'inbox' ? 'No conversations yet. Message a friend to start one.' : 'No message requests.'}
-            </p>
+            <div className="p-3">
+                <EmptyState
+                    title={folder === 'inbox' ? 'No conversations yet' : 'No message requests'}
+                >
+                    {folder === 'inbox' ? 'Message a friend to start one.' : null}
+                </EmptyState>
+            </div>
         )
 
     return (
@@ -322,7 +326,7 @@ function Conversation({
             </Header>
 
             {thread?.pending && (
-                <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface-2 px-3 py-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface-secondary px-3 py-2 text-xs">
                     <span className="flex-1">{threadTitle(thread)} wants to message you.</span>
                     <button type="button" onClick={() => void act('accept', () => chatApi.respond(chatId, true))} className="rounded-md bg-accent px-3 py-1 text-accent-foreground">
                         Accept
@@ -380,7 +384,7 @@ function Conversation({
                                         {m.mine ? 'You' : (m.sender?.name ?? m.sender?.username ?? 'Someone')} · {clockTime(m.createdAt)}
                                     </span>
                                 )}
-                                <div className={`max-w-[85%] rounded-lg px-3 py-1.5 ${m.mine ? 'bg-accent text-accent-foreground' : 'bg-surface-2'}`}>
+                                <div className={`max-w-[85%] rounded-lg px-3 py-1.5 ${m.mine ? 'bg-accent text-accent-foreground' : 'bg-surface-secondary'}`}>
                                     {m.deleted ? (
                                         <span className="text-xs italic opacity-70">Message removed</span>
                                     ) : m.blocked ? (

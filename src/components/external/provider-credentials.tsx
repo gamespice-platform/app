@@ -28,7 +28,7 @@ export function ProviderCredentials({
                 Stored in: {report.backend === 'keychain' ? 'the system keychain' : report.backend === 'encryptedFile' ? 'an encrypted file' : 'memory only'}
             </p>
             {report.fallback && (
-                <p role="alert" className="rounded-lg border border-border bg-surface-2 p-2 text-xs text-warning">
+                <p role="alert" className="rounded-lg border border-border bg-surface-secondary p-2 text-xs text-warning">
                     The system keychain is not available, so keys are kept in an encrypted file on this device.
                     Anyone who can read your user files and run this app can use them.
                 </p>
@@ -38,7 +38,7 @@ export function ProviderCredentials({
                     {error}
                 </p>
             )}
-            <ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-surface">
+            <ul className="flex flex-col divide-y divide-border gs-panel">
                 {report.providers.map((p) => (
                     <CredentialRow key={p.provider} p={p} busy={busy} onSet={onSet} onClear={onClear} />
                 ))}
@@ -97,7 +97,7 @@ function CredentialRow({
                         value={value}
                         onChange={(e) => setValue(e.target.value)}
                         placeholder={p.configured ? 'Paste a new key to replace it' : 'Paste your key'}
-                        className="min-w-0 flex-1 rounded-lg border border-border bg-surface-2 px-2 py-1.5 text-sm"
+                        className="min-w-0 flex-1 rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-sm"
                     />
                     <button type="submit" disabled={!value || busy} className={buttonPrimary}>
                         {p.configured ? 'Replace' : 'Save'}

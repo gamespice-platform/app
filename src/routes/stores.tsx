@@ -61,7 +61,7 @@ export default function StoresRoute() {
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4">
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1 basis-64">
-                    <h1 className="text-lg font-bold">Stores</h1>
+                    <h1 className="gs-title">Stores</h1>
                     <p className="mt-1 text-sm text-muted">
                         Named folders for downloads and installs. Permanent
                         stores are kept; temporary ones are emptied when the app
@@ -105,7 +105,7 @@ export default function StoresRoute() {
                         {[0, 1].map((i) => (
                             <div
                                 key={i}
-                                className="h-24 rounded-xl border border-border bg-surface motion-safe:animate-pulse"
+                                className="h-24 gs-panel motion-safe:animate-pulse"
                             />
                         ))}
                     </div>
@@ -327,7 +327,7 @@ function Modal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={titleId}
-                className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-border bg-surface p-4 shadow-xl"
+                className="max-h-full w-full max-w-md overflow-y-auto gs-panel p-4 shadow-xl"
             >
                 <h2 id={titleId} className="text-sm font-semibold">
                     {title}
@@ -434,7 +434,7 @@ function CreateDialog({
                         onChange={(e) => setName(e.target.value)}
                         maxLength={64}
                         aria-invalid={problem !== null}
-                        className="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2 py-1.5 text-sm"
+                        className="mt-1 w-full rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-sm"
                     />
                     {problem ? <p className="mt-1 text-[11px] text-danger">{problem}</p> : null}
                 </div>
@@ -549,7 +549,7 @@ function RenameDialog({
                     onChange={(e) => setName(e.target.value)}
                     maxLength={64}
                     aria-invalid={problem !== null}
-                    className="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2 py-1.5 text-sm"
+                    className="mt-1 w-full rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-sm"
                 />
                 {problem ? <p className="mt-1 text-[11px] text-danger">{problem}</p> : null}
                 <ErrorLine text={error} />

@@ -311,7 +311,7 @@ export function LatencyChart({
     if (!series || points.length < 2)
         return (
             <div
-                className="flex items-center justify-center rounded-lg border border-border bg-surface text-xs text-muted"
+                className="flex items-center justify-center gs-card text-xs text-muted"
                 style={{ height }}
             >
                 Measuring…
@@ -348,7 +348,7 @@ export function LatencyChart({
     return (
         <figure className="flex flex-col gap-2">
             <div
-                className="relative overflow-hidden rounded-lg border border-border bg-surface"
+                className="relative overflow-hidden gs-card"
                 style={{ height }}
                 onPointerMove={(e) =>
                     setHover(at(e.clientX, e.currentTarget.getBoundingClientRect()))

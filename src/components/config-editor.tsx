@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
     FiAlertTriangle,
     FiCheck,
@@ -51,7 +51,14 @@ function bytes(n: number): string {
     return `${(n / (1024 * 1024)).toFixed(1)} MB`
 }
 
+/** Keyed, so switching sandbox can never carry one profile's draft into another. */
 export default function ConfigEditor({ sandboxId }: { sandboxId: number }) {
+    return <Editor key={sandboxId} sandboxId={sandboxId} />
+}
+
+function Editor({ sandboxId }: { sandboxId: number }) {
+    /** The newest read; an older one arriving late is dropped. */
+    const latest = useRef(0)
     // Tagged with the sandbox it was read for, so switching sandbox shows
     // "looking" again without an effect having to reset state.
     const [listed, setListed] = useState<{
@@ -91,6 +98,9 @@ export default function ConfigEditor({ sandboxId }: { sandboxId: number }) {
 
     const load = useCallback(
         async (file: ConfigFileT) => {
+            const read = ++latest.current
+
+            setLoading(false)
             setOpen(file)
             setError(null)
             setSaved(false)
@@ -107,14 +117,18 @@ export default function ConfigEditor({ sandboxId }: { sandboxId: number }) {
             try {
                 const text = await ipc.configRead(sandboxId, file.root, file.path)
 
+                if (read !== latest.current) return
+
                 setOriginal(text)
                 setDraft(text)
             } catch (err) {
+                if (read !== latest.current) return
+
                 setError(messageOf(err))
                 setOriginal('')
                 setDraft('')
             } finally {
-                setLoading(false)
+                if (read === latest.current) setLoading(false)
             }
         },
         [sandboxId]
@@ -160,6 +174,16 @@ export default function ConfigEditor({ sandboxId }: { sandboxId: number }) {
 
     const dirty = draft !== original
 
+    /** Picking another file with unsaved edits asks first; they are not kept. */
+    const [pending, setPending] = useState<ConfigFileT | null>(null)
+
+    const pick = (file: ConfigFileT) => {
+        if (open && open.root === file.root && open.path === file.path) return
+
+        if (dirty) setPending(file)
+        else void load(file)
+    }
+
     if (files === null)
         return <p className="p-3 text-xs text-muted">Looking for settings files…</p>
 
@@ -183,7 +207,7 @@ export default function ConfigEditor({ sandboxId }: { sandboxId: number }) {
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="Search files"
-                        className="w-full rounded-lg border border-border bg-surface-2 py-1.5 pl-8 pr-2 text-xs"
+                        className="w-full rounded-lg border border-border bg-surface-secondary py-1.5 pl-8 pr-2 text-xs"
                     />
                 </div>
 
@@ -198,9 +222,9 @@ export default function ConfigEditor({ sandboxId }: { sandboxId: number }) {
                                 <button
                                     key={`${file.root}:${file.path}`}
                                     type="button"
-                                    onClick={() => void load(file)}
+                                    onClick={() => pick(file)}
                                     className={`flex w-full items-center gap-2 border-b border-border px-2.5 py-1.5 text-left text-xs last:border-b-0 ${
-                                        open?.path === file.path
+                                        open?.root === file.root && open.path === file.path
                                             ? 'bg-accent/10 text-accent'
                                             : ''
                                     }`}
@@ -218,13 +242,41 @@ export default function ConfigEditor({ sandboxId }: { sandboxId: number }) {
             </div>
 
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+                {pending && (
+                    <div
+                        role="alert"
+                        className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/60 bg-warning/10 p-2 text-xs"
+                    >
+                        <span className="min-w-0 flex-1">
+                            Unsaved changes will be lost if you open {pending.name}.
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => setPending(null)}
+                            className="rounded-full border border-border px-3 py-1"
+                        >
+                            Keep editing
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setPending(null)
+                                void load(pending)
+                            }}
+                            className="rounded-full bg-accent px-3 py-1 font-semibold text-accent-foreground"
+                        >
+                            Discard and open
+                        </button>
+                    </div>
+                )}
+
                 {!open ? (
                     <p className="text-xs text-muted">
                         Pick a file to edit it. Its previous contents are kept every
                         time you save.
                     </p>
                 ) : !open.editable ? (
-                    <p className="flex items-start gap-2 rounded-lg border border-border bg-surface-2 p-2 text-xs text-muted">
+                    <p className="flex items-start gap-2 rounded-lg border border-border bg-surface-secondary p-2 text-xs text-muted">
                         <FiAlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" />
                         {open.reason ?? 'This file cannot be edited here.'}
                     </p>
@@ -234,6 +286,10 @@ export default function ConfigEditor({ sandboxId }: { sandboxId: number }) {
                             <span className="selectable min-w-0 flex-1 truncate text-[11px] text-muted">
                                 {open.path}
                             </span>
+
+                            {dirty && (
+                                <span className="text-[11px] font-medium text-warning">Unsaved</span>
+                            )}
 
                             {dirty && (
                                 <button
@@ -265,6 +321,13 @@ export default function ConfigEditor({ sandboxId }: { sandboxId: number }) {
                             value={loading ? '' : draft}
                             readOnly={loading}
                             onChange={(e) => setDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                                    e.preventDefault()
+                                    if (dirty && !saving && !loading) void save()
+                                }
+                            }}
+                            aria-label={open.path}
                             spellCheck={false}
                             /*
                              * `off` on all four, because a settings file is not
@@ -275,7 +338,7 @@ export default function ConfigEditor({ sandboxId }: { sandboxId: number }) {
                             autoCapitalize="off"
                             autoCorrect="off"
                             autoComplete="off"
-                            className="selectable min-h-64 flex-1 resize-none rounded-lg border border-border bg-surface-2 p-2 font-mono text-[11px] leading-relaxed"
+                            className="selectable min-h-96 flex-1 resize-none rounded-lg border border-border bg-surface-secondary p-2 font-mono text-[11px] leading-relaxed"
                         />
 
                         <p className="text-[10px] text-muted">

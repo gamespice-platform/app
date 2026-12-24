@@ -137,7 +137,7 @@ export default function ConsoleRoute() {
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <div className="flex flex-col gap-2 p-4">
-            <h1 className="text-lg font-bold">Console</h1>
+            <h1 className="gs-title">Console</h1>
             <div className="rounded-xl border border-dashed border-border p-8 text-center">
                 <FiSlash aria-hidden className="mx-auto size-6 text-muted" />
                 <p className="mt-2 text-sm">{title}</p>
@@ -268,7 +268,7 @@ function Terminal({ info }: { info: ConsoleProbeT }) {
         <div className="flex h-full min-h-0 flex-col gap-3 p-4">
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-lg font-bold">Console</h1>
+                    <h1 className="gs-title">Console</h1>
                     <p className="selectable text-xs text-muted">
                         {info.version ?? 'tmc'}
                         {info.source === 'bundled'
@@ -313,7 +313,7 @@ function Terminal({ info }: { info: ConsoleProbeT }) {
             </header>
 
             <div
-                className="flex min-h-[20rem] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface"
+                className="flex min-h-[20rem] flex-1 flex-col overflow-hidden gs-panel"
                 onClick={() => {
                     if (!window.getSelection()?.toString()) input.current?.focus()
                 }}

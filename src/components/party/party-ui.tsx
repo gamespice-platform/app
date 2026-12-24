@@ -49,7 +49,7 @@ export function Panel({
                 </h2>
                 {action}
             </div>
-            <div className="rounded-xl border border-border bg-surface">{children}</div>
+            <div className="gs-panel">{children}</div>
         </section>
     )
 }
@@ -67,7 +67,7 @@ export function UnavailableNote({ what }: { what: string }) {
     return (
         <p
             role="status"
-            className="flex items-start gap-2 rounded-lg border border-border bg-surface p-3 text-xs text-muted"
+            className="flex items-start gap-2 gs-card p-3 text-xs text-muted"
         >
             <FiInfo className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
@@ -82,7 +82,7 @@ export function Initial({ name }: { name: string }) {
     return (
         <span
             aria-hidden
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-xs font-semibold"
         >
             {name.slice(0, 1).toUpperCase() || '?'}
         </span>
@@ -109,7 +109,7 @@ export function Modal({
                 aria-modal="true"
                 aria-label={title}
                 tabIndex={-1}
-                className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-surface p-4 focus:outline-none"
+                className="max-h-[90vh] w-full max-w-lg overflow-y-auto gs-panel p-4 focus:outline-none"
             >
                 <h2 className="text-sm font-semibold">{title}</h2>
                 {children}

@@ -12,7 +12,7 @@ import type { PlayAppRowT } from '~/components/play-center'
  * chart slot says so, so a card never changes height.
  */
 
-const TILE = 'flex min-w-0 flex-col rounded-lg bg-surface-2/60 px-2.5 py-1.5'
+const TILE = 'flex min-w-0 flex-col rounded-lg bg-surface-secondary/60 px-2.5 py-1.5'
 const LABEL = 'truncate text-[10px] font-semibold uppercase tracking-wide text-muted'
 const VALUE = 'text-base font-extrabold leading-tight tabular-nums'
 

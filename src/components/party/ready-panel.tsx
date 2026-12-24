@@ -103,7 +103,7 @@ export default function ReadyPanel({
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={pct}
-                    className="h-1.5 overflow-hidden rounded-full bg-surface-2"
+                    className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"
                 >
                     <div className="h-full bg-accent transition-all" style={{ width: `${pct}%` }} />
                 </div>

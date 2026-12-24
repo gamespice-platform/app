@@ -29,7 +29,7 @@ export function Modal({
                 aria-modal="true"
                 aria-label={title}
                 tabIndex={-1}
-                className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border border-border bg-surface ${wide ? 'max-w-3xl' : 'max-w-lg'}`}
+                className={`flex max-h-[90vh] w-full flex-col overflow-hidden gs-panel ${wide ? 'max-w-3xl' : 'max-w-lg'}`}
             >
                 <header className="flex items-center justify-between border-b border-border p-4">
                     <div className="min-w-0">
@@ -40,7 +40,7 @@ export function Modal({
                         type="button"
                         onClick={onClose}
                         aria-label="Close"
-                        className="rounded-lg p-1.5 text-muted hover:bg-surface-2"
+                        className="rounded-lg p-1.5 text-muted hover:bg-surface-secondary"
                     >
                         <FiX className="size-4" />
                     </button>
@@ -59,4 +59,4 @@ export function Modal({
 export const buttonPrimary =
     'rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground disabled:opacity-50'
 export const buttonPlain =
-    'rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-surface-2 disabled:opacity-50'
+    'rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-surface-secondary disabled:opacity-50'

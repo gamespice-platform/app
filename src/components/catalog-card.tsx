@@ -242,7 +242,7 @@ export function CatalogCard({
             }`}
             style={look ? { borderTopColor: look.accent, borderTopWidth: 3 } : undefined}
         >
-            <div className="relative aspect-[16/7] w-full overflow-hidden rounded-t-[11px] bg-surface-2">
+            <div className="relative aspect-[16/7] w-full overflow-hidden rounded-t-[11px] bg-surface-secondary">
                 {art ? (
                     <img
                         src={art}
@@ -403,7 +403,7 @@ function CardMenu({
     }
 
     const ITEM =
-        'block w-full px-3 py-1.5 text-left text-xs hover:bg-surface-2 focus:bg-surface-2 focus:outline-none disabled:opacity-50'
+        'block w-full px-3 py-1.5 text-left text-xs hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none disabled:opacity-50'
 
     return (
         <>
@@ -431,7 +431,7 @@ function CardMenu({
                     role="menu"
                     aria-label={`${entry.app.name} actions`}
                     onKeyDown={onKey}
-                    className="absolute right-0 z-20 mt-1 w-48 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-xl"
+                    className="absolute right-0 z-20 mt-1 w-48 overflow-hidden gs-card py-1 shadow-xl"
                 >
                     <button type="button" role="menuitem" className={ITEM} onClick={run(() => handlers.onDetails(entry))}>
                         Details

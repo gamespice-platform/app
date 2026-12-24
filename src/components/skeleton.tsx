@@ -25,7 +25,7 @@ export function SkeletonGrid({
             {Array.from({ length: count }, (_, i) => (
                 <div
                     key={i}
-                    className="flex gap-3 rounded-xl border border-border bg-surface p-3"
+                    className="flex gap-3 gs-panel p-3"
                 >
                     <Skeleton className="size-14 shrink-0" />
                     <div className="flex flex-1 flex-col gap-2 py-1">

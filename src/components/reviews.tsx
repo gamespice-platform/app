@@ -163,7 +163,7 @@ export default function Reviews({ kind, id }: { kind: ContentKindT; id: number }
             {held && (
                 <p
                     role="status"
-                    className="rounded-xl border border-border bg-surface p-3 text-xs text-muted"
+                    className="gs-panel p-3 text-xs text-muted"
                 >
                     Your review was submitted for approval. Only you can see it
                     until it is approved.
@@ -171,7 +171,7 @@ export default function Reviews({ kind, id }: { kind: ContentKindT; id: number }
             )}
 
             {first.average !== null && (
-                <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3 sm:flex-row sm:items-center sm:gap-6">
+                <div className="flex flex-col gap-2 gs-panel p-3 sm:flex-row sm:items-center sm:gap-6">
                     <div className="shrink-0 text-center">
                         <p className="text-2xl font-bold">
                             {first.average.toFixed(1)}
@@ -216,7 +216,7 @@ export default function Reviews({ kind, id }: { kind: ContentKindT; id: number }
                 {rows.map((review) => (
                     <li
                         key={review.id}
-                        className="rounded-xl border border-border bg-surface p-3"
+                        className="gs-panel p-3"
                     >
                         <div className="flex items-center gap-2">
                             {review.owner?.avatar ? (
@@ -360,7 +360,7 @@ function ReviewForm({
 
     return (
         <form
-            className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3"
+            className="flex flex-col gap-2 gs-panel p-3"
             onSubmit={(e) => {
                 e.preventDefault()
                 void submit()

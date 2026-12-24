@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
-import { LoadError } from '~/components/states'
+import { EmptyState, LoadError } from '~/components/states'
 import {
     BTN_DANGER,
     BTN_GHOST,
@@ -47,7 +47,7 @@ export default function PartyBrowseRoute() {
     return (
         <div className="flex flex-col gap-4 p-3">
             <div className="flex items-center justify-between gap-2">
-                <h1 className="text-lg font-bold">Find a party</h1>
+                <h1 className="gs-title">Find a party</h1>
                 <Link to="/party" className={BTN_GHOST}>
                     Your party
                 </Link>
@@ -85,7 +85,9 @@ export default function PartyBrowseRoute() {
                 ) : browse.isPending ? (
                     <p className="p-3 text-xs text-muted">Loading…</p>
                 ) : unique.length === 0 ? (
-                    <p className="p-3 text-xs text-muted">No open parties right now.</p>
+                    <div className="p-3">
+                        <EmptyState title="No open parties right now" />
+                    </div>
                 ) : (
                     <ul className="flex flex-col divide-y divide-border border-t border-border">
                         {unique.map((r) => (

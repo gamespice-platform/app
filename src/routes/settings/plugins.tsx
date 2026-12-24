@@ -135,7 +135,7 @@ function TrustedKeys() {
                             value={id}
                             onChange={(e) => setId(e.target.value)}
                             placeholder="tmc"
-                            className="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2 py-1.5 text-xs"
+                            className="mt-1 w-full rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-xs"
                         />
                     </label>
 
@@ -145,7 +145,7 @@ function TrustedKeys() {
                             value={label}
                             onChange={(e) => setLabel(e.target.value)}
                             placeholder="The Modding Community"
-                            className="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2 py-1.5 text-xs"
+                            className="mt-1 w-full rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-xs"
                         />
                     </label>
 
@@ -156,7 +156,7 @@ function TrustedKeys() {
                             onChange={(e) => setPublicKey(e.target.value)}
                             placeholder="64 hexadecimal characters"
                             spellCheck={false}
-                            className="selectable mt-1 w-full rounded-lg border border-border bg-surface-2 px-2 py-1.5 font-mono text-[11px]"
+                            className="selectable mt-1 w-full rounded-lg border border-border bg-surface-secondary px-2 py-1.5 font-mono text-[11px]"
                         />
                     </label>
 
@@ -396,7 +396,7 @@ function PluginRow({
     const [confirmRemove, setConfirmRemove] = useState(false)
 
     return (
-        <li className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3">
+        <li className="flex flex-col gap-2 gs-panel p-3">
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <p className="text-sm font-medium">

@@ -442,7 +442,7 @@ export default function MonitorRoute() {
                 {showRcon && (
                     <section
                         aria-label="RCON"
-                        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface"
+                        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden gs-panel"
                     >
                         <RconPanel ident={ident} />
                     </section>
@@ -566,7 +566,7 @@ function Header({
                         type="button"
                         onClick={() => void openServerPage(summary)}
                         title="Open the server page in the main window"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium transition-colors hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        className="inline-flex items-center gap-1.5 gs-card px-3 py-1.5 text-xs font-medium transition-colors hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     >
                         <FiExternalLink className="size-3.5" /> Server page
                     </button>
@@ -730,7 +730,7 @@ function Toolbar({
                         onClick={onDetails}
                         title="Show or hide the players and details panel"
                         className={`${seg} rounded-lg border border-border ${
-                            details ? 'bg-surface-2 text-accent' : 'bg-surface hover:text-accent'
+                            details ? 'bg-surface-secondary text-accent' : 'bg-surface hover:text-accent'
                         }`}
                     >
                         <FiSidebar className="size-3.5" /> Details
@@ -826,7 +826,7 @@ function GraphArea({
 
                 <section
                     aria-label="Latency"
-                    className="flex min-h-[140px] flex-[3] flex-col rounded-xl border border-border bg-surface p-3"
+                    className="flex min-h-[140px] flex-[3] flex-col gs-panel p-3"
                 >
                     <h2 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
                         Latency (ms)
@@ -858,7 +858,7 @@ function GraphArea({
 
                 <section
                     aria-label="Players over time"
-                    className="flex min-h-[90px] flex-1 flex-col rounded-xl border border-border bg-surface p-3"
+                    className="flex min-h-[90px] flex-1 flex-col gs-panel p-3"
                 >
                     <h2 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
                         Players
@@ -939,7 +939,7 @@ function StatCards({
                 {cards.map((c) => (
                     <li
                         key={c.label}
-                        className="rounded-xl border border-border bg-surface px-3 py-2"
+                        className="gs-panel px-3 py-2"
                     >
                         <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">
                             {c.label}
@@ -1001,7 +1001,7 @@ function SidePanel({
     return (
         <aside
             aria-label="Players and details"
-            className={`flex min-h-[200px] min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface ${
+            className={`flex min-h-[200px] min-w-0 flex-col overflow-hidden gs-panel ${
                 wide ? 'min-[860px]:w-72 min-[860px]:shrink-0' : 'max-h-64'
             } flex-1 min-[860px]:flex-none`}
         >

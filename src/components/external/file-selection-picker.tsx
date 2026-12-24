@@ -121,7 +121,7 @@ export function FileSelectionPicker({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Filter files"
-                    className="min-w-0 flex-1 rounded-lg border border-border bg-surface-2 px-2 py-1.5 text-sm"
+                    className="min-w-0 flex-1 rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-sm"
                 />
                 <button type="button" className={buttonPlain} onClick={() => setExpanded(allFolders(index))}>
                     Expand all
@@ -181,7 +181,7 @@ export function FileSelectionPicker({
                 aria-multiselectable="true"
                 tabIndex={0}
                 onKeyDown={onKey}
-                className="max-h-80 overflow-y-auto rounded-xl border border-border bg-surface-2 py-1 text-sm"
+                className="max-h-80 overflow-y-auto rounded-xl border border-border bg-surface-secondary py-1 text-sm"
             >
                 {rows.length === 0 && <p className="p-3 text-xs text-muted">Nothing matches.</p>}
                 {rows.map((row, i) => {

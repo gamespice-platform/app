@@ -117,7 +117,7 @@ function ReleaseRow({
     }
 
     return (
-        <li className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+        <li className="flex items-center justify-between gap-2 gs-card px-3 py-2 text-sm">
             <span className="min-w-0">
                 <span className="truncate">
                     {release.version ?? `#${release.id}`}
@@ -399,7 +399,7 @@ export default function ViewRoute() {
                         )}
 
                     {summary.kind === 'server' && (
-                        <span className="inline-flex items-center rounded-lg border border-border bg-surface px-1.5">
+                        <span className="inline-flex items-center gs-card px-1.5">
                             <FavoriteStar item={summary} className="p-2" />
                         </span>
                     )}
@@ -533,7 +533,7 @@ export default function ViewRoute() {
                 )}
 
                 {rules && (
-                    <section className="selectable rounded-xl border border-border bg-surface p-3">
+                    <section className="selectable gs-panel p-3">
                         <h2 className="mb-2 text-sm font-semibold">Rules</h2>
                         <Markdown source={rules} />
                     </section>
@@ -694,7 +694,7 @@ function ExternalBody({ summary }: { summary: { id: string; webUrl: string } }) 
     }, [summary.id, summary.webUrl])
 
     return (
-        <section className="flex flex-col items-center gap-2 rounded-xl border border-border bg-surface p-6 text-center">
+        <section className="flex flex-col items-center gap-2 gs-panel p-6 text-center">
             <FiExternalLink className="size-5 text-muted" />
             <p className="text-sm font-medium">Opened in your browser</p>
             <p className="max-w-sm text-xs text-muted">

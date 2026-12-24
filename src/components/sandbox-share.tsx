@@ -87,7 +87,7 @@ export function ExportSandbox({ id, name }: { id: number; name: string }) {
                 value={code}
                 rows={3}
                 onFocus={(e) => e.currentTarget.select()}
-                className="selectable w-full resize-none rounded-lg border border-border bg-surface-2 p-2 font-mono text-[10px]"
+                className="selectable w-full resize-none rounded-lg border border-border bg-surface-secondary p-2 font-mono text-[10px]"
             />
 
             <div className="flex gap-2">
@@ -162,7 +162,7 @@ export function ImportSandbox({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-            <div className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-xl border border-border bg-surface">
+            <div className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden gs-panel">
                 <header className="border-b border-border p-4">
                     <h2 className="text-sm font-semibold">Import a sandbox</h2>
                     <p className="text-[11px] text-muted">
@@ -215,7 +215,7 @@ export function ImportSandbox({
                                     value={name}
                                     maxLength={64}
                                     onChange={(e) => setName(e.target.value)}
-                                    className="rounded-lg border border-border bg-surface-2 px-2 py-1.5 text-xs"
+                                    className="rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-xs"
                                 />
                             </label>
 
@@ -268,7 +268,7 @@ export function ImportSandbox({
                                 rows={4}
                                 onChange={(e) => setCode(e.target.value)}
                                 placeholder="TMC1-…"
-                                className="w-full resize-none rounded-lg border border-border bg-surface-2 p-2 font-mono text-[10px]"
+                                className="w-full resize-none rounded-lg border border-border bg-surface-secondary p-2 font-mono text-[10px]"
                             />
                         </label>
                     )}

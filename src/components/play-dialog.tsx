@@ -175,7 +175,7 @@ function OptionField({
                     max={option.max}
                     value={Number(value ?? option.def)}
                     onChange={(e) => onChange(Number(e.target.value))}
-                    className="rounded-lg border border-border bg-surface-2 px-2 py-1 text-xs"
+                    className="rounded-lg border border-border bg-surface-secondary px-2 py-1 text-xs"
                 />
                 {help}
             </label>
@@ -189,7 +189,7 @@ function OptionField({
                 maxLength={option.maxLen ?? 200}
                 value={String(value ?? option.def)}
                 onChange={(e) => onChange(e.target.value)}
-                className="rounded-lg border border-border bg-surface-2 px-2 py-1 text-xs"
+                className="rounded-lg border border-border bg-surface-secondary px-2 py-1 text-xs"
             />
             {help}
         </label>
@@ -816,7 +816,7 @@ export default function PlayDialog({
     if (auto)
         return (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-                <div className="w-full max-w-sm rounded-xl border border-border bg-surface p-4 text-xs">
+                <div className="w-full max-w-sm gs-panel p-4 text-xs">
                     <p className="font-semibold">Starting {app.name}…</p>
                     {autoNote && (
                         <p className="mt-2 flex items-start gap-2 text-warning">
@@ -851,7 +851,7 @@ export default function PlayDialog({
                 role="dialog"
                 aria-modal="true"
                 aria-label={`Play ${app.name}`}
-                className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-border bg-surface focus:outline-none"
+                className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden gs-panel focus:outline-none"
             >
                 <header className="flex items-start gap-3 border-b border-border p-4">
                     <GameIcon
@@ -894,7 +894,7 @@ export default function PlayDialog({
 
                 <div className="flex-1 overflow-y-auto p-4">
                     {nothing ? (
-                        <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-2 p-3 text-xs text-muted">
+                        <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-secondary p-3 text-xs text-muted">
                             <p className="flex items-start gap-2">
                                 <FiAlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" />
                                 <span>

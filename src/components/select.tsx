@@ -439,7 +439,7 @@ export default function Select<T extends string>({
                 onKeyDown={onKeyDown}
                 className={`flex ${
                     fullWidth ? 'w-full' : ''
-                } items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-left text-sm transition-colors hover:border-accent focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50`}
+                } items-center gap-2 gs-card px-2 py-1.5 text-left text-sm transition-colors hover:border-accent focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50`}
             >
                 {selected?.icon && (
                     <span className="flex size-4 shrink-0 items-center justify-center">
@@ -469,7 +469,7 @@ export default function Select<T extends string>({
                     id={`${id}-list`}
                     role="listbox"
                     aria-label={label}
-                    className={`absolute z-50 max-h-[260px] min-w-full overflow-y-auto rounded-lg border border-border bg-surface p-1 shadow-lg ${
+                    className={`absolute z-50 max-h-[260px] min-w-full overflow-y-auto gs-card p-1 shadow-lg ${
                         above ? 'bottom-full mb-1' : 'top-full mt-1'
                     }`}
                 >
@@ -489,7 +489,7 @@ export default function Select<T extends string>({
                                 setActive(0)
                             }}
                             onKeyDown={onKeyDown}
-                            className="mb-1 w-full rounded-md border border-border bg-surface-2 px-2 py-1 text-sm focus:border-accent focus:outline-none"
+                            className="mb-1 w-full rounded-md border border-border bg-surface-secondary px-2 py-1 text-sm focus:border-accent focus:outline-none"
                         />
                     )}
 

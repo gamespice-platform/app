@@ -68,7 +68,7 @@ export function ItemThumb({
     return (
         <span
             aria-hidden
-            className={`${box} flex items-center justify-center bg-surface-2 text-muted`}
+            className={`${box} flex items-center justify-center bg-surface-secondary text-muted`}
         >
             <Glyph className="size-3.5" />
         </span>

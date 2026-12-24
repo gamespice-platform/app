@@ -138,7 +138,7 @@ export function StoreDirectoryRoute() {
                         </p>
                     </div>
                     {points.data && (
-                        <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3">
+                        <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-secondary px-4 py-3">
                             <FiStar aria-hidden className="text-accent" />
                             <div className="leading-tight">
                                 <p className="text-[11px] uppercase tracking-wide text-muted">
@@ -307,7 +307,7 @@ function InventoryRow({
     const look = lookOf(app, String(p.appId))
 
     return (
-        <li className="flex items-center gap-3 rounded-xl border border-border bg-surface p-2.5 pr-4">
+        <li className="flex items-center gap-3 gs-panel p-2.5 pr-4">
             <div
                 className="size-12 shrink-0 overflow-hidden rounded-lg"
                 style={{ background: gradient(look) }}
@@ -339,7 +339,7 @@ function InventoryRow({
                 className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                     p.live
                         ? 'bg-success/15 text-success'
-                        : 'bg-surface-2 text-muted'
+                        : 'bg-surface-secondary text-muted'
                 }`}
             >
                 {p.live
@@ -486,7 +486,7 @@ export function GameStoreRoute() {
                                     setFilter({ ...filter, q: e.target.value })
                                 }
                                 placeholder="Search items"
-                                className="h-9 w-full rounded-lg border border-border bg-surface pl-9 pr-3 text-sm outline-none focus:border-accent"
+                                className="h-9 w-full gs-card pl-9 pr-3 text-sm outline-none focus:border-accent"
                             />
                         </label>
                         {kinds.length > 1 && (
@@ -855,7 +855,7 @@ function ItemCard({
             type="button"
             onClick={onOpen}
             data-testid="store-item"
-            className="group flex size-full flex-col overflow-hidden rounded-xl border border-border bg-surface text-left transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-accent hover:shadow-lg focus-visible:border-accent"
+            className="group flex size-full flex-col overflow-hidden gs-panel text-left transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-accent hover:shadow-lg focus-visible:border-accent"
         >
             <div className="relative">
                 <ItemArt item={item} look={look} className="aspect-square" />
@@ -1042,7 +1042,7 @@ function ItemDialog({
                                 {item.bundle.map((b) => (
                                     <li
                                         key={b.id}
-                                        className="flex items-center gap-1 rounded-md bg-surface-2 px-2 py-0.5 text-xs"
+                                        className="flex items-center gap-1 rounded-md bg-surface-secondary px-2 py-0.5 text-xs"
                                     >
                                         <FiTag aria-hidden className="text-muted" />{' '}
                                         {b.name}
@@ -1275,7 +1275,7 @@ function LoadoutPanel({
                     return (
                         <li
                             key={l.slot}
-                            className="flex items-center gap-2.5 rounded-xl bg-surface-2 p-2"
+                            className="flex items-center gap-2.5 rounded-xl bg-surface-secondary p-2"
                         >
                             {item ? (
                                 <ItemArt
@@ -1323,7 +1323,7 @@ function LoadoutPanel({
 
 function Fact({ label, value }: { label: string; value: string }) {
     return (
-        <div className="rounded-lg bg-surface-2 px-2.5 py-1.5">
+        <div className="rounded-lg bg-surface-secondary px-2.5 py-1.5">
             <dt className="text-[10px] uppercase tracking-wide text-muted">
                 {label}
             </dt>
@@ -1344,7 +1344,7 @@ export function Tabs({
     return (
         <div
             role="tablist"
-            className="flex w-fit gap-1 rounded-xl border border-border bg-surface p-1"
+            className="flex w-fit gap-1 gs-panel p-1"
         >
             {tabs.map((t) => (
                 <button
@@ -1404,7 +1404,7 @@ export function RowSkeleton({ rows }: { rows: number }) {
             {Array.from({ length: rows }, (_, i) => (
                 <div
                     key={i}
-                    className="h-14 animate-pulse rounded-xl bg-surface-2"
+                    className="h-14 animate-pulse rounded-xl bg-surface-secondary"
                 />
             ))}
         </div>

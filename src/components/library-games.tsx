@@ -15,6 +15,7 @@ import {
     FiX,
 } from 'react-icons/fi'
 
+import { EmptyState } from '~/components/states'
 import { api } from '~/lib/api/client'
 import { ipc } from '~/lib/ipc/commands'
 import { messageOf } from '~/lib/ipc'
@@ -113,7 +114,7 @@ function GameCard({
     onClearFolder: () => void
 }) {
     return (
-        <article className="rounded-xl border border-border bg-surface">
+        <article className="gs-panel">
             <div className="flex items-start gap-3 p-3">
                 <GameIcon
                     app={{ id: row.appId, name: row.name, icon: row.icon }}
@@ -235,7 +236,7 @@ function GameCard({
                             </Link>
 
                             {sandbox.isDefault && (
-                                <span className="shrink-0 rounded bg-surface-2 px-1 text-[10px] text-muted">
+                                <span className="shrink-0 rounded bg-surface-secondary px-1 text-[10px] text-muted">
                                     default
                                 </span>
                             )}
@@ -501,7 +502,7 @@ export default function LibraryGames() {
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="Search your games"
-                        className="w-full rounded-lg border border-border bg-surface-2 py-1.5 pl-8 pr-2 text-xs"
+                        className="w-full rounded-lg border border-border bg-surface-secondary py-1.5 pl-8 pr-2 text-xs"
                     />
                 </div>
 
@@ -542,22 +543,22 @@ export default function LibraryGames() {
             {sandboxes.isPending ? (
                 <p className="text-xs text-muted">Reading your library…</p>
             ) : rows.length < 1 ? (
-                <div className="flex flex-col items-center gap-2 rounded-xl border border-border p-8 text-center">
-                    <FiLayers className="size-6 text-muted" />
-                    <p className="text-sm">No games set up on this device yet.</p>
-                    <p className="max-w-sm text-xs text-muted">
-                        Let the app read your launchers, or point it at the folders
-                        your games are in. Nothing is changed until you pick what to
-                        set up.
-                    </p>
-                    <button
-                        type="button"
-                        onClick={() => setScanning(true)}
-                        className="mt-1 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground"
-                    >
-                        Find my games
-                    </button>
-                </div>
+                <EmptyState
+                    title="No games set up on this device yet"
+                    action={
+                        <button
+                            type="button"
+                            onClick={() => setScanning(true)}
+                            className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground"
+                        >
+                            Find my games
+                        </button>
+                    }
+                >
+                    Let the app read your launchers, or point it at the folders
+                    your games are in. Nothing is changed until you pick what to
+                    set up.
+                </EmptyState>
             ) : (
                 <div className="flex flex-col gap-3">
                     {rows.map((row) => (

@@ -515,3 +515,93 @@ body::before {
     font-weight: 600;
     box-shadow: var(--gs-glow);
 }
+
+/*
+ * The design primitives, shared in shape with the website's redesign. They sit
+ * in the components layer so that a utility on the same element (a hover
+ * border, a different background) still wins.
+ */
+@layer components {
+    .gs-panel {
+        border: 1px solid var(--border);
+        border-radius: 1.25rem;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, var(--foreground)) 0, var(--surface) 4rem);
+    }
+
+    .gs-card {
+        border: 1px solid var(--border);
+        border-radius: 0.875rem;
+        background: var(--surface);
+    }
+
+    .gs-title {
+        font-family: var(--font-pjs), sans-serif;
+        font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.25rem);
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        line-height: 1.1;
+    }
+
+    .gs-title.flex {
+        flex-wrap: wrap;
+    }
+
+    .gs-title.flex::before {
+        flex-basis: 100%;
+        max-width: 3rem;
+    }
+
+    /* The flame rule above a page title: a small mark, not a banner. */
+    .gs-title::before {
+        content: '';
+        display: block;
+        width: 3rem;
+        height: 3px;
+        margin-bottom: 0.6rem;
+        border-radius: 9999px;
+        background: var(--gs-flame);
+    }
+
+    .gs-eyebrow {
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+
+    .gs-empty {
+        border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--border));
+        border-radius: 1.25rem;
+        background: radial-gradient(60% 80% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent);
+    }
+
+    .gs-lift {
+        transition:
+            transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+            border-color 0.25s,
+            box-shadow 0.25s;
+    }
+
+    .gs-lift:hover {
+        transform: translateY(-2px);
+        border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+        box-shadow: 0 0.75rem 2rem -1rem rgb(0 0 0 / 0.55);
+    }
+
+    .gs-capsule {
+        border: 1px solid var(--border);
+        border-radius: 9999px;
+        background: color-mix(in srgb, var(--surface) 88%, transparent);
+        backdrop-filter: blur(16px);
+        box-shadow: 0 0.75rem 2rem -0.75rem rgb(0 0 0 / 0.6);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gs-lift,
+    .gs-lift:hover {
+        transition: none;
+        transform: none;
+    }
+}

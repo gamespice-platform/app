@@ -50,7 +50,7 @@ export function PasteExternalLink({
                         disabled={busy}
                         onChange={(e) => setValue(e.target.value)}
                         placeholder="Paste a Modrinth, Thunderstore, CurseForge, Nexus or GitHub link"
-                        className="w-full rounded-lg border border-border bg-surface-2 py-2 pl-8 pr-2 text-sm"
+                        className="w-full rounded-lg border border-border bg-surface-secondary py-2 pl-8 pr-2 text-sm"
                     />
                 </div>
                 <button type="submit" disabled={!link || busy} className={buttonPrimary}>
@@ -66,7 +66,7 @@ export function PasteExternalLink({
                             role="progressbar"
                             aria-label={state.label}
                             aria-valuetext={state.label}
-                            className="h-1.5 overflow-hidden rounded-full bg-surface-2"
+                            className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"
                         >
                             <div className="h-full w-1/3 animate-pulse rounded-full bg-accent" />
                         </div>

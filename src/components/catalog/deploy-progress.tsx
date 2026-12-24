@@ -125,7 +125,7 @@ export default function DeployProgress({
                 aria-label={ct('catalog.progress.title')}
                 tabIndex={-1}
                 data-testid="deploy-progress"
-                className="flex max-h-[90vh] w-full max-w-xl flex-col gap-3 rounded-xl border border-border bg-surface p-4 focus:outline-none"
+                className="flex max-h-[90vh] w-full max-w-xl flex-col gap-3 gs-panel p-4 focus:outline-none"
             >
                 <h2 className="text-sm font-semibold">{ct('catalog.progress.title')}</h2>
                 <ol className="flex min-h-0 flex-col gap-1 overflow-y-auto text-xs">
@@ -139,7 +139,7 @@ export default function DeployProgress({
                                     key={key}
                                     data-testid="progress-step"
                                     data-status={status}
-                                    className="rounded-md border border-border bg-surface-2 px-2 py-1"
+                                    className="rounded-md border border-border bg-surface-secondary px-2 py-1"
                                 >
                                     <div className="flex items-baseline gap-2">
                                         <span className="text-muted">{n}.</span>

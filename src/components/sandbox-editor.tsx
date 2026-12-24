@@ -4,6 +4,8 @@ import { FiAlertTriangle, FiTrash2 } from 'react-icons/fi'
 import { ipc } from '~/lib/ipc/commands'
 import { messageOf } from '~/lib/ipc'
 import Select from '~/components/select'
+import ChoiceCards from '~/components/choice-cards'
+import { useDialog } from '~/components/use-dialog'
 import { useFolderPicker } from '~/components/folder-picker'
 import type { SandboxRowT, SandboxSpecT } from '~/lib/ipc/schemas'
 
@@ -146,6 +148,20 @@ export default function SandboxEditor({
         })
     }, [spec, available])
 
+    const dialog = useDialog<HTMLDivElement>(onClose)
+
+    // What differs from the saved row, so the footer can say there is
+    // something to save.
+    const dirty =
+        !existing ||
+        name !== existing.name ||
+        description !== (existing.description ?? '') ||
+        environment !== existing.environment ||
+        (chosenStrategy !== '' && chosenStrategy !== existing.strategy) ||
+        gameDir !== (existing.gameDir ?? null) ||
+        cloudSync !== existing.cloudSync ||
+        autoUpdate !== existing.autoUpdate
+
     const save = async () => {
         if (!name.trim()) {
             setError('Give the sandbox a name.')
@@ -213,9 +229,16 @@ export default function SandboxEditor({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-            <div className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-xl border border-border bg-surface">
+            <div
+                ref={dialog}
+                role="dialog"
+                aria-modal="true"
+                aria-label={existing ? 'Edit sandbox' : 'New sandbox'}
+                tabIndex={-1}
+                className="gs-panel gs-fade flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden shadow-2xl"
+            >
                 <header className="border-b border-border p-4">
-                    <h2 className="text-sm font-semibold">
+                    <h2 className="text-base font-extrabold">
                         {existing ? 'Edit sandbox' : 'New sandbox'}
                     </h2>
                     <p className="text-[11px] text-muted">
@@ -232,7 +255,7 @@ export default function SandboxEditor({
                             maxLength={64}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="Modded"
-                            className="w-full rounded-lg border border-border bg-surface-2 px-2 py-1.5 text-xs"
+                            className="w-full rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-xs"
                         />
                     </Field>
 
@@ -242,7 +265,7 @@ export default function SandboxEditor({
                             value={description}
                             maxLength={500}
                             onChange={(e) => setDescription(e.target.value)}
-                            className="w-full rounded-lg border border-border bg-surface-2 px-2 py-1.5 text-xs"
+                            className="w-full rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-xs"
                         />
                     </Field>
 
@@ -269,32 +292,24 @@ export default function SandboxEditor({
                         </Field>
                     )}
 
-                    <Field label="For">
-                        <Select
-                            label="Environment"
-                            value={environment}
-                            options={ENVIRONMENTS}
-                            onChange={setEnvironment}
-                            fullWidth
-                        />
-                    </Field>
+                    <ChoiceCards
+                        label="For"
+                        value={environment}
+                        options={ENVIRONMENTS}
+                        onChange={setEnvironment}
+                    />
 
-                    <Field
+                    <ChoiceCards
                         label="How mods reach the game"
                         hint={
                             spec?.deploy.antiCheat === 'kernel'
                                 ? 'This game uses kernel anti-cheat. Anything but copying can be seen as tampering — the cost of guessing wrong is the account, not a failed install.'
                                 : undefined
                         }
-                    >
-                        <Select
-                            label="Deployment"
-                            value={strategy}
-                            options={strategies}
-                            onChange={setStrategy}
-                            fullWidth
-                        />
-                    </Field>
+                        value={strategy}
+                        options={strategies}
+                        onChange={setStrategy}
+                    />
 
                     <Field
                         label="Game folder"
@@ -302,7 +317,7 @@ export default function SandboxEditor({
                         optional
                     >
                         <div className="flex items-center gap-2">
-                            <span className="selectable min-w-0 flex-1 truncate rounded-lg border border-border bg-surface-2 px-2 py-1.5 text-[11px] text-muted">
+                            <span className="selectable min-w-0 flex-1 truncate rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-[11px] text-muted">
                                 {gameDir ?? existing?.targetDir ?? 'Not set'}
                             </span>
                             <button
@@ -419,19 +434,23 @@ export default function SandboxEditor({
                         </button>
                     )}
 
+                    {existing && dirty && (
+                        <span className="text-[11px] font-medium text-warning">Unsaved changes</span>
+                    )}
+
                     <button
                         type="button"
                         onClick={onClose}
-                        className="ml-auto rounded-lg border border-border px-3 py-1.5 text-xs"
+                        className="ml-auto rounded-full border border-border px-4 py-2 text-xs"
                     >
                         Cancel
                     </button>
 
                     <button
                         type="button"
-                        disabled={busy || !name.trim()}
+                        disabled={busy || !name.trim() || !dirty}
                         onClick={() => void save()}
-                        className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground disabled:opacity-50"
+                        className="rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground disabled:opacity-50"
                     >
                         {busy ? 'Saving…' : existing ? 'Save' : 'Create'}
                     </button>

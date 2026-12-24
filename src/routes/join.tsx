@@ -171,7 +171,7 @@ function ServerRow({
     return (
         <article
             ref={attach}
-            className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3"
+            className="flex items-start gap-3 gs-panel p-3"
         >
             <GameIcon
                 app={

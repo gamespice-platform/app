@@ -9,6 +9,12 @@ One layout, keyed on the **window**, not the OS:
 
 The navigation is one tree in `src/lib/nav.ts`: **Library** first (Mods, Sandboxes, Workshop, Downloads, Stores), **Discover** (Assets, Mods, Servers with RCON under it, and a nested **More** holding communities, articles, collections and users), Avatar, My GameSpice, Store and Stats, then **Friends**, **Console** and **Settings**. Discover and Library are groups: the header links to a landing page (`/discover`, `/library`) and a chevron folds the children, remembered in localStorage (`tmc.nav.open`) and opened automatically when the route is inside. The bottom bar cannot nest, so it shows Library, Discover, Friends, Store and Settings, and the landing pages build a card for every child from the same tree, which is how a phone reaches them. There is no Play page and no Apps page: Library itself is the catalogue (`components/catalog.tsx` in the Games view of `routes/library.tsx`, next to On this device and Subscribed), and `/`, `/apps`, `/play` and `/games` redirect to `/library`, keeping their query. Library > Mods (`/installed-mods`) lists every installed mod per game with its filters in the URL and enable/disable, update, uninstall, open folder and workshop-page actions. RCON is the server tool; **Console** is the TMC command-line tool.
 
+The sidebar draws `RAIL_SECTIONS` (Play, Explore, Social, You), each under an eyebrow label. "Jump to" in the sidebar, or Ctrl/Cmd+K anywhere, opens `components/quick-jump.tsx`, which searches the screens in `lib/jump.ts`. On a phone the bottom bar is a floating capsule that clears the safe area. Settings lists its panes down the side from 768px and as a scrolling pill row below it.
+
+## Design primitives
+
+`src/styles/app.css` defines the shapes the screens share, matching the website: `.gs-panel` (a section), `.gs-card` (an item inside one), `.gs-title` (a page heading with the flame rule), `.gs-eyebrow`, `.gs-empty` (dashed accent edge), `.gs-lift` (hover rise, off under reduced motion) and `.gs-capsule`. Empty screens use `EmptyState` from `components/states.tsx`; a choice between a few explained options uses `components/choice-cards.tsx`.
+
 A desktop window dragged narrow gets the phone layout, which is both correct and the only way to test the mobile shell without a device.
 
 - Safe-area insets come from `env(safe-area-inset-*)`, wired through `--safe-top` /`--safe-bottom` in `app.css`. Use them on anything fixed to an edge.

@@ -42,7 +42,7 @@ function Fallback({ error }: { error: Error }) {
                 The app hit an unexpected error. Reloading usually fixes it; if it
                 keeps happening, copy the details and send them to us.
             </p>
-            <pre className="selectable max-h-40 w-full max-w-lg overflow-auto rounded-lg border border-border bg-surface p-3 text-left text-xs text-muted">
+            <pre className="selectable max-h-40 w-full max-w-lg overflow-auto gs-card p-3 text-left text-xs text-muted">
                 {error.message || String(error)}
             </pre>
             <div className="flex gap-2">
@@ -57,7 +57,7 @@ function Fallback({ error }: { error: Error }) {
                 <button
                     type="button"
                     onClick={copy}
-                    className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="inline-flex items-center gap-2 gs-card px-4 py-2 text-sm transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                     <FiCopy className="size-4" aria-hidden />
                     {copied ? 'Copied' : 'Copy details'}

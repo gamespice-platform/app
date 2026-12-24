@@ -80,7 +80,7 @@ export default function DownloadsRoute() {
         <div className="flex flex-col gap-4 p-4">
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-lg font-bold">Downloads</h1>
+                    <h1 className="gs-title">Downloads</h1>
                     <p className="text-xs text-muted">
                         {active.length === 0
                             ? 'Nothing in the queue.'

@@ -37,7 +37,7 @@ export default function PartyRoute() {
     if (status !== 'signedIn')
         return (
             <div className="flex flex-col gap-3 p-3">
-                <h1 className="text-lg font-bold">Party</h1>
+                <h1 className="gs-title">Party</h1>
                 <div className="rounded-xl border border-border p-6 text-center">
                     <p className="text-sm text-muted">Sign in to join or start a party.</p>
                     <Link to="/account" className={`${BTN_PRIMARY} mt-3`}>
@@ -66,7 +66,7 @@ function SignedIn() {
     return (
         <div className="flex flex-col gap-4 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h1 className="flex items-center gap-2 text-lg font-bold">
+                <h1 className="flex items-center gap-2 gs-title">
                     <FiUsers className="size-4" aria-hidden />
                     Party
                 </h1>
@@ -238,7 +238,7 @@ function CurrentParty({ party, onChanged }: { party: AppPartyT; onChanged: () =>
                 <ReservePanel partyId={party.id} serverId={party.serverId} />
             )}
 
-            <section aria-label="Party chat" className="h-80 overflow-hidden rounded-xl border border-border bg-surface">
+            <section aria-label="Party chat" className="h-80 overflow-hidden gs-panel">
                 <LiveChat target={{ scope: 'PARTY', partyId: party.id }} label="Party chat" className="h-full" />
             </section>
 

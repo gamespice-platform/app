@@ -251,7 +251,7 @@ function Line({
                                 setPicking(false)
                                 void run(() => liveChatApi.react(m.id, emoji, true))
                             }}
-                            className="rounded px-1 text-sm hover:bg-surface-2"
+                            className="rounded px-1 text-sm hover:bg-surface-secondary"
                         >
                             {emoji}
                         </button>

@@ -34,7 +34,7 @@ export default function AccountRoute() {
         return (
             <Centered>
                 <div className="flex w-full max-w-sm flex-col items-center gap-4">
-                    <h1 className="text-lg font-bold">Approve this device</h1>
+                    <h1 className="gs-title">Approve this device</h1>
 
                     <p className="text-sm text-muted">
                         Your browser should have opened. Confirm the code below to
@@ -54,7 +54,7 @@ export default function AccountRoute() {
                                 // on screen to type, so this is not an error.
                                 .catch(() => undefined)
                         }}
-                        className="selectable flex items-center gap-3 rounded-xl border border-border bg-surface px-5 py-3 font-mono text-2xl tracking-[0.2em]"
+                        className="selectable flex items-center gap-3 gs-panel px-5 py-3 font-mono text-2xl tracking-[0.2em]"
                     >
                         {pending.userCode}
                         {copied ? (
@@ -102,7 +102,7 @@ export default function AccountRoute() {
     return (
         <Centered>
             <div className="flex w-full max-w-sm flex-col items-center gap-4 text-center">
-                <h1 className="text-lg font-bold">Sign in to GameSpice</h1>
+                <h1 className="gs-title">Sign in to GameSpice</h1>
 
                 {/*
                  * The host is named from the base this build actually talks to

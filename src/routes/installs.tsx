@@ -20,7 +20,7 @@ import { InstallSchema, type InstallT } from '~/lib/api/contract'
 import { appLabel } from '~/lib/api/labels'
 import { GameIcon } from '~/components/game-icon'
 import Select from '~/components/select'
-import { SignInPrompt } from '~/components/states'
+import { EmptyState, SignInPrompt } from '~/components/states'
 import { LaunchDialog } from '~/components/launch-dialog'
 import type { LaunchPreviewT } from '~/lib/ipc/schemas'
 import { useFolderPicker } from '~/components/folder-picker'
@@ -375,7 +375,7 @@ function NewInstallDialog({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-            <div className="w-full max-w-md rounded-xl border border-border bg-surface p-4">
+            <div className="w-full max-w-md gs-panel p-4">
                 <h2 className="text-sm font-semibold">New install</h2>
 
                 {error ? (
@@ -428,7 +428,7 @@ function NewInstallDialog({
                         maxLength={64}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Kitchen sink 1.20"
-                        className="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2 py-1.5 text-xs"
+                        className="mt-1 w-full rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-xs"
                     />
                 </label>
 
@@ -645,14 +645,11 @@ export default function InstallsRoute() {
             ) : null}
 
             {installs.length === 0 && !loading ? (
-                <div className="rounded-xl border border-border p-8 text-center">
-                    <p className="text-sm">No installs yet.</p>
-                    <p className="mx-auto mt-1 max-w-sm text-xs text-muted">
-                        An install is a named set of mods for one game, with its own
-                        launch settings. Make one with New install and it will
-                        appear here on every device you are signed in on.
-                    </p>
-                </div>
+                <EmptyState title="No installs yet">
+                    An install is a named set of mods for one game, with its own
+                    launch settings. Make one with New install and it will appear
+                    here on every device you are signed in on.
+                </EmptyState>
             ) : null}
 
             {byApp.map(([app, list]) => (

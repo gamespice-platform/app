@@ -62,7 +62,7 @@ export function CatalogDrawer({
                 className="relative flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-surface shadow-2xl focus:outline-none"
                 style={look ? { borderTopColor: look.accent, borderTopWidth: 3 } : undefined}
             >
-                <div className="relative aspect-[16/7] w-full shrink-0 bg-surface-2">
+                <div className="relative aspect-[16/7] w-full shrink-0 bg-surface-secondary">
                     {art && <img src={art} alt="" aria-hidden className="size-full object-cover" />}
                     <button
                         type="button"
@@ -130,7 +130,7 @@ export function CatalogDrawer({
 
 function Fact({ label, value }: { label: string; value: string }) {
     return (
-        <div className="rounded-lg border border-border bg-surface-2 px-2.5 py-1.5">
+        <div className="rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5">
             <dt className="text-[10px] uppercase tracking-wide text-muted">{label}</dt>
             <dd className="font-medium">{value}</dd>
         </div>

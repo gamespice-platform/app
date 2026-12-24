@@ -132,7 +132,7 @@ function ReportDialog({
                 role="dialog"
                 aria-modal="true"
                 aria-label={`Report ${name}`}
-                className="w-full max-w-md rounded-xl border border-border bg-surface p-4 focus:outline-none"
+                className="w-full max-w-md gs-panel p-4 focus:outline-none"
             >
                 {sent ? (
                     <>

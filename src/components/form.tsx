@@ -14,10 +14,10 @@ export function Section({
     return (
         <section className="flex flex-col gap-2">
             <div>
-                <h2 className="text-sm font-semibold">{title}</h2>
+                <h2 className="gs-eyebrow">{title}</h2>
                 {hint && <p className="text-xs text-muted">{hint}</p>}
             </div>
-            <div className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+            <div className="flex flex-col divide-y divide-border overflow-hidden gs-panel">
                 {children}
             </div>
         </section>
@@ -34,7 +34,7 @@ export function Row({
     control: ReactNode
 }) {
     return (
-        <div className="flex items-center justify-between gap-4 px-3 py-2.5">
+        <div className="flex items-center justify-between gap-4 px-4 py-3">
             <div className="min-w-0">
                 <p className="text-sm">{label}</p>
                 {hint && <p className="text-xs text-muted">{hint}</p>}

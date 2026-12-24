@@ -43,7 +43,7 @@ export default function FacetList({
         <div className="flex flex-col gap-1.5">
             <span className="text-[0.7rem] text-muted">{label}</span>
 
-            <div className="overflow-hidden rounded-lg border border-border bg-surface">
+            <div className="overflow-hidden gs-card">
                 {options.length >= searchAt && (
                     <div className="relative border-b border-border">
                         <FiSearch className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
@@ -77,7 +77,7 @@ export default function FacetList({
                                     } ${
                                         on
                                             ? 'bg-accent/15 text-foreground'
-                                            : 'hover:bg-surface-2'
+                                            : 'hover:bg-surface-secondary'
                                     }`}
                                 >
                                     {o.leading}

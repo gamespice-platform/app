@@ -45,7 +45,7 @@ export function LaunchDialog({
                 aria-modal="true"
                 aria-label={title}
                 tabIndex={-1}
-                className="w-full max-w-lg rounded-xl border border-border bg-surface p-4 focus:outline-none"
+                className="w-full max-w-lg gs-panel p-4 focus:outline-none"
             >
                 <h2 className="text-sm font-semibold">{title}</h2>
 
@@ -63,7 +63,7 @@ export function LaunchDialog({
                             shell — every argument is passed separately.
                         </p>
 
-                        <pre className="selectable mt-2 max-h-48 overflow-auto rounded-lg border border-border bg-surface-2 p-2 text-[11px]">
+                        <pre className="selectable mt-2 max-h-48 overflow-auto rounded-lg border border-border bg-surface-secondary p-2 text-[11px]">
                             {preview.command}
                         </pre>
 
@@ -81,7 +81,7 @@ export function LaunchDialog({
                              * mods in it and finds nothing deserves to have been
                              * told why.
                              */
-                            <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-border bg-surface-2 p-2 text-[11px] text-muted">
+                            <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-border bg-surface-secondary p-2 text-[11px] text-muted">
                                 <FiLayers className="mt-0.5 h-3 w-3 shrink-0" />
                                 <span>
                                     The mods are loaded into the game as it starts,

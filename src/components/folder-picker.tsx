@@ -122,7 +122,7 @@ export default function FolderPicker({
                 role="dialog"
                 aria-modal="true"
                 aria-label={title}
-                className="flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xl"
+                className="flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden gs-panel shadow-xl"
             >
                 <header className="flex flex-col gap-1 border-b border-border px-4 py-3">
                     <h2 className="text-sm font-semibold">{title}</h2>

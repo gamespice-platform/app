@@ -92,7 +92,7 @@ export default function ServerPanel({ item }: { item: ContentSummaryT }) {
 
     if (!request)
         return (
-            <p className="rounded-xl border border-border bg-surface p-3 text-xs text-muted">
+            <p className="gs-panel p-3 text-xs text-muted">
                 {item.server?.host
                     ? 'This game has no query protocol configured, so live stats are not available.'
                     : 'This server’s owner has hidden its network details.'}
@@ -101,7 +101,7 @@ export default function ServerPanel({ item }: { item: ContentSummaryT }) {
 
     if (!enabled)
         return (
-            <p className="rounded-xl border border-border bg-surface p-3 text-xs text-muted">
+            <p className="gs-panel p-3 text-xs text-muted">
                 Live queries are turned off in Settings → App.
             </p>
         )
@@ -131,7 +131,7 @@ export default function ServerPanel({ item }: { item: ContentSummaryT }) {
             </div>
 
             {error && !online && (
-                <p className="rounded-lg border border-border bg-surface p-2 text-xs text-muted">
+                <p className="gs-card p-2 text-xs text-muted">
                     {error}
                 </p>
             )}
@@ -139,7 +139,7 @@ export default function ServerPanel({ item }: { item: ContentSummaryT }) {
             <LatencyChart series={series} />
 
             {result && (
-                <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-surface p-3 text-sm sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 gs-panel p-3 text-sm sm:grid-cols-4">
                     <Detail
                         label="Players"
                         value={
@@ -186,7 +186,7 @@ export default function ServerPanel({ item }: { item: ContentSummaryT }) {
                         Playing now ({result.playerList.length})
                     </h3>
 
-                    <ul className="flex max-h-64 flex-col divide-y divide-border overflow-y-auto rounded-xl border border-border bg-surface">
+                    <ul className="flex max-h-64 flex-col divide-y divide-border overflow-y-auto gs-panel">
                         {result.playerList.map((player, index) => (
                             <li
                                 key={`${player.name}-${index}`}

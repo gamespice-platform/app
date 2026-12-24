@@ -102,7 +102,7 @@ export function SetupExternalDialog({
                             )}
                             {advice.kind === 'unavailable' && <p className="text-xs text-muted">{advice.note}</p>}
                             {advice.kind === 'optIn' && (
-                                <div className="rounded-lg bg-surface-2 p-2 text-xs">
+                                <div className="rounded-lg bg-surface-secondary p-2 text-xs">
                                     <p className="text-warning">{advice.warning}</p>
                                     <label className="mt-1 flex items-center gap-2">
                                         <input

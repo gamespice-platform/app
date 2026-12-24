@@ -39,7 +39,7 @@ export default function GameSpiceAccountRoute() {
     if (!on)
         return (
             <div className="flex flex-col items-start gap-3 p-4">
-                <h1 className="text-lg font-bold">My GameSpice</h1>
+                <h1 className="gs-title">My GameSpice</h1>
                 <p className="text-sm text-muted">
                     Sign in to see your points and outfits.
                 </p>
@@ -52,7 +52,7 @@ export default function GameSpiceAccountRoute() {
     return (
         <div className="flex flex-col gap-6 p-4">
             <header>
-                <h1 className="text-lg font-bold">
+                <h1 className="gs-title">
                     {user?.name ?? user?.username ?? 'My GameSpice'}
                 </h1>
                 <p className="text-xs text-muted">

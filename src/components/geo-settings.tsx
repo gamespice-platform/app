@@ -84,7 +84,7 @@ export default function GeoSettings() {
             />
 
             {on && (
-                <div className="space-y-3 rounded-xl border border-border bg-surface p-3 text-sm">
+                <div className="space-y-3 gs-panel p-3 text-sm">
                     {s && (
                         <p className="text-xs text-muted">
                             {s.sizeBytes != null

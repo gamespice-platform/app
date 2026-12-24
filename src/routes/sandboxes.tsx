@@ -159,7 +159,7 @@ export default function SandboxesRoute() {
         <div className="flex flex-col gap-4 p-4">
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-lg font-bold">Sandboxes</h1>
+                    <h1 className="gs-title">Sandboxes</h1>
                     <p className="text-xs text-muted">
                         Each one is its own set of mods and its own launch settings.
                         Switching between them never re-downloads anything.
@@ -505,7 +505,7 @@ function SandboxDetail({
                     </button>
                 </section>
             ) : (
-                <section className="rounded-xl border border-border bg-surface p-3">
+                <section className="gs-panel p-3">
                     <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                             <p className="text-xs text-muted">Deploys into</p>
@@ -750,7 +750,7 @@ function SandboxDetail({
             />
 
             {/* -------------------------------------------------------- Mods */}
-            <section className="rounded-xl border border-border bg-surface">
+            <section className="gs-panel">
                 <header className="flex items-center justify-between border-b border-border px-3 py-2">
                     <h2 className="text-sm font-semibold">
                         Load order
@@ -1048,7 +1048,7 @@ function DependencyPanel({
     )
 
     return (
-        <section className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3">
+        <section className="flex flex-col gap-2 gs-panel p-3">
             <div className="flex items-center justify-between gap-2">
                 <h2 className="flex items-center gap-1.5 text-sm font-semibold">
                     <FiLink2 className="size-3.5" />
@@ -1204,7 +1204,7 @@ function SandboxSettings({
     const available = strategies.length > 0 ? strategies : null
 
     return (
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3">
+        <section className="flex flex-col gap-3 gs-panel p-3">
             <h2 className="text-sm font-semibold">Settings</h2>
 
             {error && <Banner tone="danger">{error}</Banner>}
@@ -1573,7 +1573,7 @@ function CreateSandbox({
     }
 
     return (
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+        <section className="flex flex-col gap-3 gs-panel p-4">
             <h2 className="text-sm font-semibold">New sandbox</h2>
 
             {error && <Banner tone="danger">{error}</Banner>}
@@ -1709,7 +1709,7 @@ function ConfigSection({ sandbox }: { sandbox: SandboxRowT }) {
     if (!checked || checked.id !== sandbox.id || !checked.ok) return null
 
     return (
-        <section className="rounded-xl border border-border bg-surface">
+        <section className="gs-panel">
             <button
                 type="button"
                 onClick={() => setOpen((v) => !v)}
@@ -1736,7 +1736,7 @@ function ConfigSection({ sandbox }: { sandbox: SandboxRowT }) {
 
 function DeploySummary({ report }: { report: DeployReportT }) {
     return (
-        <section className="rounded-xl border border-border bg-surface p-3 text-xs">
+        <section className="gs-panel p-3 text-xs">
             <p className="text-sm font-medium">
                 Deployed with {STRATEGY_LABELS[report.used] ?? report.used}
             </p>

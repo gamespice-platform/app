@@ -106,7 +106,7 @@ export default function UpdateBanner() {
     if (dismissed === found.latest && !installed) return null
 
     return (
-        <div className="flex items-center gap-3 border-b border-border bg-surface-2 px-3 py-2 text-xs">
+        <div className="flex items-center gap-3 border-b border-border bg-surface-secondary px-3 py-2 text-xs">
             <FiDownload aria-hidden className="size-4 shrink-0 text-accent" />
 
             <p className="min-w-0 flex-1">

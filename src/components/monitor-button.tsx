@@ -10,7 +10,7 @@ const STYLES: Record<Variant, string> = {
     compact:
         'gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium',
     icon: 'size-7 justify-center rounded-md border border-border bg-background/80 backdrop-blur',
-    full: 'gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium',
+    full: 'gap-2 gs-card px-4 py-2 text-sm font-medium',
 }
 
 /**

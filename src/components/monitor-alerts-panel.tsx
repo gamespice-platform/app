@@ -149,7 +149,7 @@ export function AlertToasts({ alerts }: { alerts: MonitorAlerts }) {
             {alerts.toasts.slice(0, 5).map((e, i) => (
                 <div
                     key={`${e.ruleId}-${e.at}-${i}`}
-                    className="pointer-events-auto flex items-start gap-2 rounded-lg border border-border bg-surface p-3 shadow-lg"
+                    className="pointer-events-auto flex items-start gap-2 gs-card p-3 shadow-lg"
                 >
                     <FiBell className="mt-0.5 size-4 shrink-0 text-accent" />
                     <div className="min-w-0 flex-1">
@@ -219,7 +219,7 @@ function RuleRow({
     const spec = specOf(rule.kind)
 
     return (
-        <li className="rounded-lg border border-border bg-surface p-3">
+        <li className="gs-card p-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <label className="flex items-center gap-2 text-sm font-medium">
                     <input
@@ -236,7 +236,7 @@ function RuleRow({
                         type="button"
                         onClick={onTest}
                         title="Raise a sample alert for this rule"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        className="inline-flex items-center gap-1.5 gs-card px-2.5 py-1 text-xs font-medium hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     >
                         <FiSend className="size-3" /> Test
                     </button>
@@ -308,7 +308,7 @@ export function AlertsPanel({ alerts, address }: { alerts: MonitorAlerts; addres
     return (
         <section
             aria-label="Notifications"
-            className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto rounded-xl border border-border bg-surface-2 p-4 lg:flex-row"
+            className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto rounded-xl border border-border bg-surface-secondary p-4 lg:flex-row"
         >
             <div className="min-w-0 flex-1 space-y-3">
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -379,7 +379,7 @@ export function AlertsPanel({ alerts, address }: { alerts: MonitorAlerts; addres
                                 rules: [...config.rules, newRule(adding, makeId())],
                             })
                         }
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        className="inline-flex items-center gap-1.5 gs-card px-3 py-1.5 text-xs font-medium hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     >
                         <FiPlus className="size-3.5" /> Add rule
                     </button>
@@ -407,7 +407,7 @@ export function AlertsPanel({ alerts, address }: { alerts: MonitorAlerts; addres
                         {alerts.history.map((e, i) => (
                             <li
                                 key={`${e.ruleId}-${e.at}-${i}`}
-                                className="rounded-lg border border-border bg-surface px-3 py-2"
+                                className="gs-card px-3 py-2"
                             >
                                 <p className="flex justify-between gap-2 text-xs font-semibold">
                                     <span className="truncate">{e.title}</span>

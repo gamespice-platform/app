@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query'
 import { Button } from '@modcommunity/shared'
 
+import { EmptyState } from '~/components/states'
 import { api } from '~/lib/api/client'
 import type { WorkshopOwnedItemT } from '~/lib/api/contract'
 import { useAuth } from '~/lib/auth/provider'
@@ -15,7 +16,7 @@ import { messageOf } from '~/lib/ipc'
 import { ownedStatus, toggleId, unavailableLabel } from '~/lib/gamespice/workshop'
 import Select from '~/components/select'
 import { PackCard, PackCardSkeleton } from '~/components/workshop-card'
-import { FiPackage, FiSearch, FiX } from 'react-icons/fi'
+import { FiSearch, FiX } from 'react-icons/fi'
 
 /**
  * **Workshop** — the whole GameSpice Workshop in the app: browse and search
@@ -42,7 +43,7 @@ const SORTS = [
 type SortT = (typeof SORTS)[number]['value']
 
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4'
-const field = 'rounded-lg border border-border bg-surface px-2 py-1 text-sm'
+const field = 'gs-card px-2 py-1 text-sm'
 
 function Alert({ error }: { error: unknown }) {
     return (
@@ -61,7 +62,7 @@ export default function WorkshopRoute() {
     return (
         <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-4 p-4">
             <header className="flex flex-wrap items-center gap-3">
-                <h1 className="text-lg font-bold">Workshop</h1>
+                <h1 className="gs-title">Workshop</h1>
                 <nav role="tablist" className="flex gap-1">
                     {TABS.map(([id, label]) => (
                         <Button
@@ -248,7 +249,7 @@ function BrowseTab({ signedIn }: { signedIn: boolean }) {
                             type="button"
                             onClick={c.clear}
                             aria-label={`Remove filter ${c.label}`}
-                            className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-2 px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                            className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-secondary px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                         >
                             {c.label} <FiX aria-hidden="true" />
                         </button>
@@ -286,15 +287,11 @@ function BrowseTab({ signedIn }: { signedIn: boolean }) {
                 </div>
             )}
             {cat.data && items.length === 0 && (
-                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border p-10 text-center">
-                    <FiPackage className="size-8 text-muted" aria-hidden="true" />
-                    <p className="text-sm font-semibold">No packs match</p>
-                    <p className="text-xs text-muted">
-                        {filtered
-                            ? 'Try a different search or clear the filters.'
-                            : 'The Workshop is empty right now.'}
-                    </p>
-                </div>
+                <EmptyState title="No packs match">
+                    {filtered
+                        ? 'Try a different search or clear the filters.'
+                        : 'The Workshop is empty right now.'}
+                </EmptyState>
             )}
             <ul className={GRID} aria-busy={cat.isFetching}>
                 {cat.isPending &&

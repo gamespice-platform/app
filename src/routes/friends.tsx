@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { EmptyState } from '~/components/states'
 import { SkeletonGrid } from '~/components/skeleton'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -57,7 +58,7 @@ export default function FriendsRoute() {
     if (status !== 'signedIn')
         return (
             <div className="flex flex-col gap-3 p-3">
-                <h1 className="text-lg font-bold">Friends</h1>
+                <h1 className="gs-title">Friends</h1>
                 <div className="rounded-xl border border-border p-6 text-center">
                     <p className="text-sm text-muted">
                         Sign in to see your friends, their games and your party.
@@ -108,7 +109,7 @@ function SignedIn() {
     return (
         <div className="flex flex-col gap-4 p-3">
             <div className="flex items-center justify-between gap-2">
-                <h1 className="flex items-center gap-2 text-lg font-bold">
+                <h1 className="flex items-center gap-2 gs-title">
                     <FiUsers className="size-4" />
                     Friends
                     {list.length > 0 && (
@@ -165,10 +166,10 @@ function SignedIn() {
                 {friends.isPending && <SkeletonGrid count={3} />}
                 {friends.error && <Muted>{messageOf(friends.error)}</Muted>}
                 {friends.data && list.length === 0 && (
-                    <Muted>
-                        No friends yet. Open somebody's profile and press Add friend
-                        — or accept a request from a game.
-                    </Muted>
+                    <EmptyState title="No friends yet">
+                        Open somebody's profile and press Add friend, or accept a
+                        request from a game.
+                    </EmptyState>
                 )}
                 {list.map((friend) => (
                     <FriendRow key={friend.userId} friend={friend} />
@@ -249,7 +250,7 @@ function Avatar({ name, url }: { name: string; url: string | null }) {
     return (
         <span
             aria-hidden
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-xs font-semibold"
         >
             {name.slice(0, 1).toUpperCase() || '?'}
         </span>

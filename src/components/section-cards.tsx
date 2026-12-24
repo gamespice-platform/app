@@ -27,9 +27,9 @@ export default function SectionCards({
                 <li key={item.id}>
                     <Link
                         to={item.to}
-                        className="group flex h-full items-start gap-3 rounded-xl border border-border bg-surface p-4 transition hover:border-accent hover:bg-surface-hover"
+                        className="group gs-panel gs-lift flex h-full items-start gap-3 p-4"
                     >
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent">
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent/15 text-accent transition group-hover:bg-accent group-hover:text-accent-foreground">
                             <item.icon className="size-5" />
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">

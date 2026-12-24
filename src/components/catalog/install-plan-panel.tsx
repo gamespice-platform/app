@@ -46,7 +46,7 @@ export default function InstallPlanPanel({
     return (
         <details
             data-testid="install-plan"
-            className="rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs"
+            className="rounded-lg border border-border bg-surface-secondary px-3 py-2 text-xs"
         >
             <summary className="cursor-pointer select-none text-sm font-medium">
                 {ct('catalog.plan.title')}

@@ -401,7 +401,7 @@ function Ranking({ board }: { board: StatsTopT }) {
                         <tr
                             key={r.player}
                             className={
-                                self?.player === r.player ? 'bg-surface-2' : ''
+                                self?.player === r.player ? 'bg-surface-secondary' : ''
                             }
                         >
                             <td className="w-12 px-3 py-1.5 tabular-nums text-muted">
@@ -414,7 +414,7 @@ function Ranking({ board }: { board: StatsTopT }) {
                         </tr>
                     ))}
                     {self && !selfShown && (
-                        <tr className="bg-surface-2">
+                        <tr className="bg-surface-secondary">
                             <td className="w-12 px-3 py-1.5 tabular-nums text-muted">
                                 #{self.rank}
                             </td>
