@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
+import { isModRole } from '~/lib/roles'
 import { PageHeader } from '~/components/page'
 import { EmptyState, LoadError } from '~/components/states'
 import {
@@ -30,7 +31,7 @@ import { SkeletonRows } from '~/components/skeleton'
  * on the server yet" note instead of failing.
  */
 export default function PartyBrowseRoute() {
-    const { status } = useAuth()
+    const { status, user } = useAuth()
     const [q, setQ] = useState('')
     const [applied, setApplied] = useState('')
 
@@ -116,7 +117,7 @@ export default function PartyBrowseRoute() {
                 )}
             </Panel>
 
-            {status === 'signedIn' && <ModerationPanel />}
+            {status === 'signedIn' && isModRole(user?.role) && <ModerationPanel />}
         </div>
     )
 }
@@ -217,7 +218,7 @@ function SearchPanel() {
     )
 }
 
-/** Staff tools for a party by id. A member's token is refused by the site, which we show as is. */
+/** Staff tools for a party by id. */
 function ModerationPanel() {
     const [id, setId] = useState('')
     const [hidden, setHidden] = useState(false)

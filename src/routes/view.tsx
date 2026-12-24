@@ -303,9 +303,9 @@ export default function ViewRoute() {
                     </h1>
 
                     {summary.description && (
-                        <p className="selectable text-sm text-muted">
-                            {summary.description}
-                        </p>
+                        <div className="selectable text-sm text-muted">
+                            <Markdown source={summary.description} />
+                        </div>
                     )}
 
                     {summary.owner && (
