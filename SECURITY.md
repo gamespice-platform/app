@@ -37,6 +37,8 @@ Reported often enough to be worth listing:
   game folders — that is the product. The jail bounds what a _plugin_ and the _webview_ can name, not what the process could do if it were rewritten.
 - **A signed plugin is confined exactly as an unsigned one is.** A signature
   says a holder of that key produced those permissions and those steps. It says nothing about whether they are safe.
+- **The webview can run plain `tmc` reads from the Console without asking.** Anything else is shown in a native dialog the webview cannot click (`needs_confirmation` in `core/src/console.rs`). A way to run a write or a file upload without that dialog _is_ a vulnerability.
+- **Plugin folders are refused inside, or around, folders the app fills.** Data, cache, download, store and game folders hold files that arrived from elsewhere, so none of them can be approved as a plugin.
 - **`gs://` links do nothing but show a page.** If you find one that performs
   an action, that _is_ a vulnerability — the closed list is in `core/src/deeplink.rs` and its test names the shapes that must never start working.
 - **The updater's endpoint and public key can be overridden in
