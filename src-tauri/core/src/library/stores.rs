@@ -312,6 +312,13 @@ pub fn wipe_temporary(dir: &Path) -> io::Result<usize> {
 }
 
 /// Entries in a store other than its marker.
+fn holds_any(root: &Path, dirs: &[String]) -> bool {
+    let root = canon::canonicalize_or_keep(root);
+
+    dirs.iter()
+        .any(|dir| canon::canonicalize_or_keep(dir).starts_with(&root))
+}
+
 fn entry_count(dir: &Path) -> usize {
     std::fs::read_dir(dir)
         .map(|read| {
@@ -654,14 +661,9 @@ impl LibraryDb {
             ));
         }
 
-        let root = canon::canonicalize_or_keep(&store.path);
-
-        if game_dirs
-            .iter()
-            .any(|dir| canon::canonicalize_or_keep(dir).starts_with(&root))
-        {
+        if holds_any(Path::new(&store.path), game_dirs) {
             return Err(AppError::invalid(
-                "A game is installed in this store. Move or reset its install folder (Library → My apps) first.",
+                "A game or the download folder is inside this store. Move or reset that folder first.",
             ));
         }
 
@@ -690,7 +692,10 @@ impl LibraryDb {
 
     /// Empty every temporary store. Run at startup (catching a crash) and at
     /// exit. The built-in cache store is skipped: the app clears that itself.
-    pub fn store_sweep_temporary(&self) -> AppResult<SweepReport> {
+    /// Empty every temporary store, except one that now holds a folder in
+    /// `keep` (game installs, the download folder). Those are chosen after the
+    /// store was made, and sweeping would delete them with everything else.
+    pub fn store_sweep_temporary(&self, keep: &[String]) -> AppResult<SweepReport> {
         let mut report = SweepReport::default();
 
         for store in self.store_list()? {
@@ -701,6 +706,11 @@ impl LibraryDb {
             let dir = Path::new(&store.path);
 
             if !dir.is_dir() {
+                continue;
+            }
+
+            if holds_any(dir, keep) {
+                report.failed += 1;
                 continue;
             }
 
@@ -724,6 +734,24 @@ mod tests {
 
     fn make(db: &LibraryDb, tmp: &Path, name: &str, rel: &str, kind: StoreKind) -> AppResult<i64> {
         db.store_create(name, &path_text(&tmp.join(rel)), kind, &[], &[])
+    }
+
+    #[test]
+    fn the_sweep_spares_a_store_that_now_holds_a_game() {
+        let db = db();
+        let tmp = tempfile::tempdir().expect("tmp");
+        let dir = tmp.path().join("temp");
+        let id = make(&db, tmp.path(), "Temp", "temp", StoreKind::Temporary).expect("create");
+        let game = dir.join("game");
+        std::fs::create_dir(&game).expect("mkdir");
+
+        let report = db
+            .store_sweep_temporary(&[path_text(&game)])
+            .expect("sweep");
+
+        assert_eq!(report.removed, 0);
+        assert!(game.is_dir());
+        assert!(db.store_delete(id, true, &[path_text(&game)]).is_err());
     }
 
     #[test]
@@ -867,7 +895,7 @@ mod tests {
         std::fs::write(scratch.join("sub/deeper/b.bin"), b"2").expect("b");
         std::fs::write(keep.join("c.bin"), b"3").expect("c");
 
-        let report = db.store_sweep_temporary().expect("sweep");
+        let report = db.store_sweep_temporary(&[]).expect("sweep");
 
         assert_eq!(report.removed, 2);
         assert_eq!(report.failed, 0);
@@ -878,7 +906,7 @@ mod tests {
         assert!(keep.join("c.bin").exists());
 
         // Idempotent: a second sweep (startup after exit) finds nothing.
-        assert_eq!(db.store_sweep_temporary().expect("again").removed, 0);
+        assert_eq!(db.store_sweep_temporary(&[]).expect("again").removed, 0);
     }
 
     #[test]
@@ -893,7 +921,7 @@ mod tests {
         std::fs::remove_file(scratch.join(TEMP_MARKER)).expect("marker");
         std::fs::write(scratch.join("precious.txt"), b"x").expect("file");
 
-        let report = db.store_sweep_temporary().expect("sweep");
+        let report = db.store_sweep_temporary(&[]).expect("sweep");
 
         assert_eq!(report.failed, 1);
         assert!(scratch.join("precious.txt").exists());
@@ -938,7 +966,7 @@ mod tests {
         std::fs::create_dir_all(&cache).expect("cache");
         std::fs::write(cache.join("x"), b"1").expect("x");
 
-        assert_eq!(db.store_sweep_temporary().expect("sweep").removed, 0);
+        assert_eq!(db.store_sweep_temporary(&[]).expect("sweep").removed, 0);
     }
 
     #[test]

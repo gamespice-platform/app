@@ -38,7 +38,7 @@ pub fn startup_sync(state: &AppState) {
 }
 
 pub fn sweep(state: &AppState, when: &str) {
-    match state.library.store_sweep_temporary() {
+    match state.library.store_sweep_temporary(&folders_in_use(state)) {
         Ok(report) if report.removed > 0 || report.failed > 0 => {
             tracing::info!(
                 "stores: {when} sweep removed {} entries, {} stores failed",
@@ -49,6 +49,17 @@ pub fn sweep(state: &AppState, when: &str) {
         Ok(_) => {}
         Err(e) => tracing::warn!("stores: {when} sweep failed: {}", e.detail()),
     }
+}
+
+/// Folders that must survive a temporary store being emptied.
+fn folders_in_use(state: &AppState) -> Vec<String> {
+    let settings = state.settings.get();
+
+    settings
+        .game_dirs
+        .into_values()
+        .chain(settings.download_dir)
+        .collect()
 }
 
 #[tauri::command]
@@ -68,7 +79,7 @@ pub async fn storage_list(state: State<'_, AppState>) -> AppResult<Vec<Store>> {
     .map_err(|e| AppError::internal(format!("store scan failed: {e}")))?
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn storage_create(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -109,13 +120,13 @@ pub fn storage_rename(state: State<'_, AppState>, id: i64, name: String) -> AppR
     state.library.store_rename(id, &name)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn storage_delete(state: State<'_, AppState>, id: i64, confirm_wipe: bool) -> AppResult<()> {
     sync(&state)?;
 
-    let game_dirs: Vec<String> = state.settings.get().game_dirs.values().cloned().collect();
-
-    state.library.store_delete(id, confirm_wipe, &game_dirs)?;
+    state
+        .library
+        .store_delete(id, confirm_wipe, &folders_in_use(&state))?;
 
     audit!(
         state.audit,
