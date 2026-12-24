@@ -181,7 +181,7 @@ pub fn plugin_set_enabled(state: State<'_, AppState>, id: String, enabled: bool)
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn plugin_remove(state: State<'_, AppState>, id: String) -> AppResult<()> {
     state.plugins.remove(&id)?;
 

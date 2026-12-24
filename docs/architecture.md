@@ -64,3 +64,4 @@ tmc-usvfs (src-tauri/usvfs/)       ← the virtual filesystem, Windows-only halv
 - `AppError::Internal`'s `Display` is a fixed sentence. Detail goes to `detail()` and the log, never to the webview.
 - Prefer returning an `AppError` over panicking. A panic in a command is a `Result<_, String>` the frontend cannot classify.
 - New privileged capability → new `#[tauri::command]` under `commands/`, with the policy check *in* the command, not in the caller.
+- A plain `#[tauri::command]` runs on the UI thread, and the window freezes for as long as it does. A command that walks, copies, archives or deletes files is `async` or `#[tauri::command(async)]`.

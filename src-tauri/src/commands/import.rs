@@ -170,7 +170,7 @@ pub fn import_dropped(state: State<'_, AppState>) -> DropBatch {
 // ------------------------------------------------------------------ Previewing
 
 /// What importing these would do, without doing any of it.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn import_preview(
     state: State<'_, AppState>,
     tokens: Vec<String>,
@@ -254,7 +254,7 @@ pub fn import_preview(
 /// is the path the drop overlay takes — dropping a jar onto a sandbox should
 /// put it in that sandbox, not into a list somewhere the user then has to find.
 /// Nothing is deployed either way.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn import_paths(
     state: State<'_, AppState>,
     tokens: Vec<String>,
@@ -571,7 +571,7 @@ pub fn local_patch(state: State<'_, AppState>, id: i64, patch: LocalPatch) -> Ap
 /// folder that nothing will ever remove unless one of them is redeployed —
 /// and a purge before the delete is what actually takes them out. The UI is
 /// what decides whether to offer that, so this reports rather than acts.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn local_delete(state: State<'_, AppState>, id: i64) -> AppResult<Vec<i64>> {
     let Some(row) = state.library.local_get(id)? else {
         return Ok(Vec::new());
@@ -630,7 +630,7 @@ pub fn local_pack_finalize(state: State<'_, AppState>, id: i64) -> AppResult<Fin
 }
 
 /// Put an imported mod in a sandbox.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn local_add_to_sandbox(
     state: State<'_, AppState>,
     sandbox_id: i64,
@@ -672,7 +672,7 @@ pub struct AdoptCandidate {
 /// none of it". Reads only the folders the game's own rules declare as mod
 /// targets — see [`tmc_core::local::adopt`] for why that bound is the whole
 /// difference between this and a filesystem scan.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn import_unmanaged(
     state: State<'_, AppState>,
     sandbox_id: i64,
@@ -772,7 +772,7 @@ pub fn import_managers(state: State<'_, AppState>) -> Vec<ManagerInfo> {
 ///
 /// Nothing there is modified: the scan lists directories and reads the
 /// manager's per-mod JSON where it declares one. Importing a result COPIES it.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn import_manager_scan(
     state: State<'_, AppState>,
     app: tauri::AppHandle,

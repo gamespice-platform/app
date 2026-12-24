@@ -247,7 +247,7 @@ pub async fn sandbox_create(
     row(sandbox, &state)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn sandbox_patch(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
@@ -317,7 +317,7 @@ pub fn sandbox_patch(
 ///
 /// `keep_files` leaves the staging folder alone, which is what somebody
 /// rebuilding a profile wants — the mods are already downloaded.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn sandbox_delete(
     state: State<'_, AppState>,
     id: i64,
@@ -554,7 +554,7 @@ async fn cache_dependencies(state: &AppState, kind: &str, item_id: i64) -> AppRe
     state.library.dependency_set(kind, item_id, &edges)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn sandbox_remove_mod(
     state: State<'_, AppState>,
     id: i64,
@@ -627,7 +627,7 @@ pub fn sandbox_export(state: State<'_, AppState>, id: i64) -> AppResult<String> 
 /// Takes an id and a kind, never a path: the destination is
 /// `download_target_dir()` and the file name is chosen by the core. The report
 /// names the file, not where it landed.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn sandbox_export_pack(
     state: State<'_, AppState>,
     id: i64,
@@ -661,7 +661,7 @@ pub fn sandbox_export_pack(
 /// The same split every other risky operation here has: a code is a string from
 /// somebody else, and pressing Import on one should show what is in it before
 /// forty subscriptions are made on the account.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn sandbox_import_preview(code: String) -> AppResult<tmc_core::library::share::SharedSandbox> {
     tmc_core::library::share::import(&code)
 }
@@ -1330,7 +1330,7 @@ pub fn sandbox_launch_preview(state: State<'_, AppState>, id: i64) -> AppResult<
 /// The plan is re-resolved here rather than taken from the webview, for the
 /// reason `launch_install` gives: accepting a caller-supplied plan would make
 /// every check in `tmc_core::launch` advisory.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn sandbox_launch(
     app: tauri::AppHandle,
     state: State<'_, AppState>,

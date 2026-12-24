@@ -154,7 +154,7 @@ pub fn fs_roots(app: AppHandle) -> Vec<DirRoot> {
 /// Directories only, by construction rather than by filter: the entry loop
 /// never asks a non-directory for anything, so there is no branch in which a
 /// filename could reach the reply.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fs_list_dirs(
     app: AppHandle,
     state: State<'_, AppState>,

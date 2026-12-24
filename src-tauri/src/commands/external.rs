@@ -249,7 +249,7 @@ pub struct InstallPathRequest {
 
 /// Install a dropped file, folder or zip (or the chosen part of it) as an
 /// external mod. The user's own act, so it installs directly.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn external_install_path(
     state: State<'_, AppState>,
     request: InstallPathRequest,
@@ -312,7 +312,7 @@ pub fn external_install_path(
 }
 
 /// Remove a mod that was added from a link. Returns sandboxes needing a redeploy.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn external_remove(state: State<'_, AppState>, local_id: i64) -> AppResult<Vec<i64>> {
     install::remove(&state.library, &state.paths.local_mods_dir(), local_id)
 }
@@ -325,7 +325,7 @@ pub struct InspectReport {
 }
 
 /// Read the metadata of a dropped file or folder, named by its vault token.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn external_inspect_path(
     state: State<'_, AppState>,
     token: String,

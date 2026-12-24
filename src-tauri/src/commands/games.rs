@@ -714,7 +714,7 @@ pub fn games_cache_size(state: State<'_, AppState>) -> AppResult<u64> {
 ///
 /// Refused while a game is running: it has packs from this folder mounted, and
 /// deleting them under it is a crash on the next load rather than a smaller disk.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn games_cache_clear(state: State<'_, AppState>) -> AppResult<u64> {
     if !state.sessions.running().is_empty() {
         return Err(AppError::invalid(
