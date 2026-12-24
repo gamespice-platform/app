@@ -29,7 +29,7 @@ import { ipc } from '~/lib/ipc/commands'
 import { messageOf } from '~/lib/ipc'
 import { GameIcon } from '~/components/game-icon'
 import { opensExternally } from '~/lib/external'
-import { normalizeWebUrl } from '~/lib/api/web-link'
+import { linkLabel, normalizeWebUrl } from '~/lib/api/web-link'
 import Markdown from '~/components/markdown'
 import FavoriteStar from '~/components/favorite-star'
 import ServerPanel from '~/components/server-panel'
@@ -593,7 +593,7 @@ export default function ViewRoute() {
                                     ) : (
                                         <FiExternalLink className="size-3" />
                                     )}
-                                    {link.name ?? new URL(link.url).hostname}
+                                    {link.name ?? linkLabel(link.url)}
                                 </button>
                             ))}
                         </div>
@@ -682,7 +682,7 @@ function Stats({ summary }: { summary: ContentSummaryT }) {
  * should leave the app where the user left it, with a button to open it again
  * if the launch was swallowed by a window manager.
  */
-function ExternalBody({ summary }: { summary: { id: string; webUrl: string } }) {
+function ExternalBody({ summary }: { summary: Parameters<typeof normalizeWebUrl>[0] }) {
     const openedFor = useRef<string | null>(null)
 
     useEffect(() => {
@@ -690,8 +690,8 @@ function ExternalBody({ summary }: { summary: { id: string; webUrl: string } }) 
 
         openedFor.current = summary.id
 
-        void openUrl(summary.webUrl)
-    }, [summary.id, summary.webUrl])
+        void openUrl(normalizeWebUrl(summary))
+    }, [summary])
 
     return (
         <section className="flex flex-col items-center gap-2 gs-panel p-6 text-center">
@@ -703,7 +703,7 @@ function ExternalBody({ summary }: { summary: { id: string; webUrl: string } }) 
             </p>
             <button
                 type="button"
-                onClick={() => void openUrl(summary.webUrl)}
+                onClick={() => void openUrl(normalizeWebUrl(summary))}
                 className="mt-1 text-xs text-accent hover:underline"
             >
                 Open it again

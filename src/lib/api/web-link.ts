@@ -60,3 +60,12 @@ export function normalizeWebUrl(item: LinkInput): string {
 
     return u.toString()
 }
+
+/** A link's host for its button, or the text itself when it is not a URL. */
+export function linkLabel(url: string): string {
+    try {
+        return new URL(url).hostname || url
+    } catch {
+        return url
+    }
+}

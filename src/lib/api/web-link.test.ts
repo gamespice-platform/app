@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { normalizeWebUrl } from './web-link'
+import { linkLabel, normalizeWebUrl } from './web-link'
 
 const O = 'https://moddingcommunity.com'
 const app = { id: 3, url: 'gmod' }
@@ -63,5 +63,12 @@ describe('normalizeWebUrl', () => {
         expect(
             normalizeWebUrl({ kind: 'x' as never, id: '1', webUrl: 'garbage' })
         ).toBe('garbage')
+    })
+})
+
+describe('linkLabel', () => {
+    it('names the host and survives a malformed link', () => {
+        expect(linkLabel('https://example.com/a')).toBe('example.com')
+        expect(linkLabel('not a url')).toBe('not a url')
     })
 })
