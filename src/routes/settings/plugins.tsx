@@ -178,6 +178,12 @@ function TrustedKeys() {
                 </p>
             )}
 
+            {error && !adding && (
+                <p role="alert" className="text-xs text-danger">
+                    {error}
+                </p>
+            )}
+
             {keys.data?.length === 0 && !adding && (
                 <p className="text-xs text-muted">
                     No keys yet, so no plugin can be verified.
@@ -205,10 +211,11 @@ function TrustedKeys() {
                         type="button"
                         aria-label={`Stop trusting ${key.label || key.id}`}
                         onClick={() => {
+                            setError(null)
                             void ipc
                                 .pluginUntrustKey(key.id)
-                                .then(refresh)
-                                .catch(() => refresh())
+                                .catch((err) => setError(messageOf(err)))
+                                .finally(() => void refresh())
                         }}
                         className="shrink-0 rounded-lg border border-border px-2 py-1 text-[11px] text-muted hover:border-danger hover:text-danger"
                     >
@@ -369,6 +376,7 @@ export default function PluginsRoute() {
                             key={plugin.id}
                             plugin={plugin}
                             onChanged={refresh}
+                            onError={setError}
                         />
                     ))}
                 </ul>
@@ -389,9 +397,11 @@ export default function PluginsRoute() {
 function PluginRow({
     plugin,
     onChanged,
+    onError,
 }: {
     plugin: PluginRecordT
     onChanged: () => void
+    onError: (message: string | null) => void
 }) {
     const [confirmRemove, setConfirmRemove] = useState(false)
 
@@ -418,9 +428,10 @@ function PluginRow({
                     checked={plugin.enabled}
                     disabled={plugin.needsReapproval}
                     onChange={(enabled) => {
+                        onError(null)
                         void ipc
                             .pluginSetEnabled(plugin.id, enabled)
-                            .catch(() => undefined)
+                            .catch((err) => onError(messageOf(err)))
                             .finally(onChanged)
                     }}
                 />
@@ -450,9 +461,10 @@ function PluginRow({
                     <Button
                         btnType="danger"
                         onClick={() => {
+                            onError(null)
                             void ipc
                                 .pluginRemove(plugin.id)
-                                .catch(() => undefined)
+                                .catch((err) => onError(messageOf(err)))
                                 .finally(() => {
                                     setConfirmRemove(false)
                                     onChanged()
