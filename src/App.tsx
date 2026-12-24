@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { attachOfflineCache } from '~/lib/api/offline-cache'
@@ -12,32 +13,27 @@ import Shell from '~/components/shell'
 import DropImport from '~/components/drop-import'
 import ErrorBoundary from '~/components/error-boundary'
 import NotFound from '~/components/not-found'
-import DiscoverRoute from '~/routes/discover'
-import StoresRoute from '~/routes/stores'
-import ConsoleRoute from '~/routes/console'
-import InstalledModsRoute from '~/routes/installed-mods'
-import GameRoute from '~/routes/game'
-import FriendsRoute from '~/routes/friends'
-import PartyRoute from '~/routes/party'
-import PartyBrowseRoute from '~/routes/party-browse'
-import BrowseRoute from '~/routes/browse'
-import JoinRoute from '~/routes/join'
 import LibraryRoute from '~/routes/library'
-import InstallsRoute from '~/routes/installs'
-import SandboxesRoute from '~/routes/sandboxes'
-import DownloadsRoute from '~/routes/downloads'
-import RconRoute from '~/routes/rcon'
-import ViewRoute from '~/routes/view'
-import GameHubRoute from '~/routes/game-hub'
-import WorkshopRoute from '~/routes/workshop'
-import GameSpiceAccountRoute from '~/routes/gamespice-account'
-import AccountRoute from '~/routes/account'
 import SettingsLayout from '~/routes/settings'
-import AppSettingsRoute from '~/routes/settings/app'
-import AccountSettingsRoute from '~/routes/settings/account'
-import DownloadsSettingsRoute from '~/routes/settings/downloads'
-import PluginsRoute from '~/routes/settings/plugins'
-import LoggingRoute from '~/routes/settings/logging'
+
+/**
+ * A screen loaded the first time it is opened. The chunks are local files, so
+ * the wait is a parse rather than a download, and the Library (where the app
+ * opens) stays in the entry chunk.
+ */
+function page<K extends string>(
+    load: () => Promise<Record<K, ComponentType>>,
+    name = 'default' as K
+) {
+    return () => load().then((m) => ({ Component: m[name] }))
+}
+
+/** To the Library catalogue, keeping the query (`/apps?app=4&start=1` still starts the game). */
+function ToLibrary() {
+    const { search } = useLocation()
+
+    return <Navigate to={`/library${search}`} replace />
+}
 
 /**
  * Hash routing, not browser routing.
@@ -47,17 +43,12 @@ import LoggingRoute from '~/routes/settings/logging'
  * window would 404. The hash keeps every route inside one document, which is
  * also what makes the same build work unchanged on all five targets.
  */
-/** To the Library catalogue, keeping the query (`/apps?app=4&start=1` still starts the game). */
-function ToLibrary() {
-    const { search } = useLocation()
-
-    return <Navigate to={`/library${search}`} replace />
-}
-
 const router = createHashRouter([
     {
         path: '/',
         element: <Shell />,
+        // Nothing to draw while the first screen's chunk is read from disk.
+        HydrateFallback: () => null,
         children: [
             { index: true, element: <ToLibrary /> },
             // Library's own page is the catalogue: the Play page and the Apps
@@ -65,89 +56,71 @@ const router = createHashRouter([
             { path: 'play', element: <ToLibrary /> },
             { path: 'games', element: <ToLibrary /> },
             { path: 'apps', element: <ToLibrary /> },
-            { path: 'games/:slug', element: <GameHubRoute /> },
+            { path: 'games/:slug', lazy: page(() => import('~/routes/game-hub')) },
             {
                 path: 'games/:slug/avatar',
-                lazy: () =>
-                    import('~/routes/avatar-games').then((m) => ({
-                        Component: m.default,
-                    })),
+                lazy: page(() => import('~/routes/avatar-games')),
             },
             {
                 path: 'avatar',
-                lazy: () =>
-                    import('~/routes/avatar-member').then((m) => ({
-                        Component: m.default,
-                    })),
+                lazy: page(() => import('~/routes/avatar-member')),
             },
-            { path: 'workshop', element: <WorkshopRoute /> },
-            { path: 'me', element: <GameSpiceAccountRoute /> },
+            { path: 'workshop', lazy: page(() => import('~/routes/workshop')) },
+            { path: 'me', lazy: page(() => import('~/routes/gamespice-account')) },
             {
                 path: 'store',
-                lazy: () =>
-                    import('~/routes/store').then((m) => ({
-                        Component: m.StoreDirectoryRoute,
-                    })),
+                lazy: page(() => import('~/routes/store'), 'StoreDirectoryRoute'),
             },
             {
                 path: 'store/:appId',
-                lazy: () =>
-                    import('~/routes/store').then((m) => ({
-                        Component: m.GameStoreRoute,
-                    })),
+                lazy: page(() => import('~/routes/store'), 'GameStoreRoute'),
             },
             {
                 path: 'stats',
-                lazy: () =>
-                    import('~/routes/stats').then((m) => ({
-                        Component: m.StatsRoute,
-                    })),
+                lazy: page(() => import('~/routes/stats'), 'StatsRoute'),
             },
             {
                 path: 'stats/:appId',
-                lazy: () =>
-                    import('~/routes/stats').then((m) => ({
-                        Component: m.GameStatsRoute,
-                    })),
+                lazy: page(() => import('~/routes/stats'), 'GameStatsRoute'),
             },
-            { path: 'discover', element: <DiscoverRoute /> },
-            { path: 'apps/:id', element: <GameRoute /> },
-            { path: 'friends', element: <FriendsRoute /> },
+            { path: 'discover', lazy: page(() => import('~/routes/discover')) },
+            { path: 'apps/:id', lazy: page(() => import('~/routes/game')) },
+            { path: 'friends', lazy: page(() => import('~/routes/friends')) },
             {
                 path: 'messages',
-                lazy: () => import('~/routes/messages').then((m) => ({ Component: m.default })),
+                lazy: page(() => import('~/routes/messages')),
             },
             {
                 path: 'messages/:chatId',
-                lazy: () => import('~/routes/messages').then((m) => ({ Component: m.default })),
+                lazy: page(() => import('~/routes/messages')),
             },
-            { path: 'party', element: <PartyRoute /> },
-            { path: 'party/browse', element: <PartyBrowseRoute /> },
-            { path: 'browse/:kind', element: <BrowseRoute /> },
-            { path: 'view/:kind/:id', element: <ViewRoute /> },
-            { path: 'join', element: <JoinRoute /> },
+            { path: 'party', lazy: page(() => import('~/routes/party')) },
+            { path: 'party/browse', lazy: page(() => import('~/routes/party-browse')) },
+            { path: 'browse/:kind', lazy: page(() => import('~/routes/browse')) },
+            { path: 'view/:kind/:id', lazy: page(() => import('~/routes/view')) },
+            { path: 'join', lazy: page(() => import('~/routes/join')) },
             { path: 'library', element: <LibraryRoute /> },
-            { path: 'installed-mods', element: <InstalledModsRoute /> },
-            { path: 'installs', element: <InstallsRoute /> },
+            { path: 'installed-mods', lazy: page(() => import('~/routes/installed-mods')) },
+            { path: 'installs', lazy: page(() => import('~/routes/installs')) },
             { path: 'my-apps', element: <Navigate to="/library" replace /> },
-            { path: 'sandboxes', element: <SandboxesRoute /> },
-            { path: 'sandboxes/:id', element: <SandboxesRoute /> },
-            { path: 'downloads', element: <DownloadsRoute /> },
-            { path: 'stores', element: <StoresRoute /> },
-            { path: 'console', element: <ConsoleRoute /> },
-            { path: 'rcon', element: <RconRoute /> },
-            { path: 'rcon/:id', element: <RconRoute /> },
-            { path: 'account', element: <AccountRoute /> },
+            { path: 'sandboxes', lazy: page(() => import('~/routes/sandboxes')) },
+            { path: 'sandboxes/:id', lazy: page(() => import('~/routes/sandboxes')) },
+            { path: 'downloads', lazy: page(() => import('~/routes/downloads')) },
+            { path: 'stores', lazy: page(() => import('~/routes/stores')) },
+            { path: 'console', lazy: page(() => import('~/routes/console')) },
+            { path: 'rcon', lazy: page(() => import('~/routes/rcon')) },
+            { path: 'rcon/:id', lazy: page(() => import('~/routes/rcon')) },
+            { path: 'account', lazy: page(() => import('~/routes/account')) },
             {
                 path: 'settings',
                 element: <SettingsLayout />,
                 children: [
-                    { index: true, element: <AppSettingsRoute /> },
-                    { path: 'account', element: <AccountSettingsRoute /> },
-                    { path: 'downloads', element: <DownloadsSettingsRoute /> },
+                    { index: true, lazy: page(() => import('~/routes/settings/app')) },
+                    { path: 'account', lazy: page(() => import('~/routes/settings/account')) },
+                    { path: 'downloads', lazy: page(() => import('~/routes/settings/downloads')) },
                     { path: 'games', element: <Navigate to="/library" replace /> },
-                    { path: 'plugins', element: <PluginsRoute /> },
-                    { path: 'logging', element: <LoggingRoute /> },
+                    { path: 'plugins', lazy: page(() => import('~/routes/settings/plugins')) },
+                    { path: 'logging', lazy: page(() => import('~/routes/settings/logging')) },
                 ],
             },
             { path: '*', element: <NotFound /> },
@@ -190,13 +163,11 @@ attachOfflineCache(queryClient)
 const monitorRouter = createHashRouter([
     {
         path: '/monitor/server/:id',
-        lazy: () =>
-            import('~/routes/monitor').then((m) => ({ Component: m.default })),
+        lazy: page(() => import('~/routes/monitor')),
     },
     {
         path: '/monitor/addr',
-        lazy: () =>
-            import('~/routes/monitor').then((m) => ({ Component: m.default })),
+        lazy: page(() => import('~/routes/monitor')),
     },
     { path: '*', element: <Navigate to="/" replace /> },
 ])
