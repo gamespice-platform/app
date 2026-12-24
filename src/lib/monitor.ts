@@ -434,3 +434,44 @@ export function formatAgo(ms: number): string {
 
     return `-${(m / 60).toFixed(m % 60 === 0 ? 0 : 1)}h`
 }
+
+/**
+ * The saved RCON entry for the server being watched.
+ *
+ * One machine often runs several game servers, so the address alone is not
+ * enough: it decides only when nothing else on that host could be meant. A
+ * wrong match would send console commands to somebody else's server.
+ */
+export function savedRconFor<
+    T extends {
+        host: string
+        port: number
+        appId?: number | null
+        serverId?: number | null
+    },
+>(
+    saved: T[],
+    ident: {
+        host: string
+        port: number
+        appId: number | null
+        serverId: number | null
+    }
+): T | undefined {
+    const byId = saved.find(
+        (s) => ident.serverId !== null && s.serverId === ident.serverId
+    )
+
+    if (byId) return byId
+
+    const onHost = saved.filter(
+        (s) =>
+            s.host.toLowerCase() === ident.host.toLowerCase() &&
+            (ident.appId === null || s.appId == null || s.appId === ident.appId)
+    )
+
+    return (
+        onHost.find((s) => s.port === ident.port) ??
+        (onHost.length === 1 ? onHost[0] : undefined)
+    )
+}

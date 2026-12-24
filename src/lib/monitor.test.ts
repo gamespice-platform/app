@@ -20,6 +20,7 @@ import {
     xTicks,
     yTicks,
     type MonitorSample,
+    savedRconFor,
 } from './monitor'
 
 const s = (at: number, rtt: number | null): MonitorSample => ({
@@ -256,5 +257,27 @@ describe('chart scale', () => {
         expect(formatAgo(30_000)).toBe('-30s')
         expect(formatAgo(120_000)).toBe('-2m')
         expect(formatAgo(3_600_000)).toBe('-1h')
+    })
+})
+
+describe('savedRconFor', () => {
+    const at = (port: number, serverId: number | null = null) => ({
+        host: 'Host',
+        port,
+        appId: null,
+        serverId,
+    })
+    const ident = { host: 'host', port: 27016, appId: null, serverId: 7 }
+
+    it('prefers the catalogue id, then the port', () => {
+        const saved = [at(27015), at(27016), at(27017, 7)]
+
+        expect(savedRconFor(saved, ident)).toBe(saved[2])
+        expect(savedRconFor(saved.slice(0, 2), ident)).toBe(saved[1])
+    })
+
+    it('does not guess between two servers on one host', () => {
+        expect(savedRconFor([at(27015), at(27017)], ident)).toBeUndefined()
+        expect(savedRconFor([at(27015)], ident)?.port).toBe(27015)
     })
 })

@@ -39,6 +39,7 @@ import {
     type LayoutMode,
     type MonitorSample,
     type RangeId,
+    savedRconFor,
 } from '~/lib/monitor'
 import { GameIcon } from '~/components/game-icon'
 import { LatencyValue, latencyTone } from '~/components/latency-graph'
@@ -124,7 +125,10 @@ function useFeed(
     const [error, setError] = useState<string | null>(null)
     const [lastAt, setLastAt] = useState<number | null>(null)
 
-    const ringRef = useRef<RingBuffer<MonitorSample> | null>(null)
+    const ringRef = useRef<{
+        key: string
+        ring: RingBuffer<MonitorSample>
+    } | null>(null)
     const probeRef = useRef(onProbe)
 
     useEffect(() => {
@@ -162,7 +166,16 @@ function useFeed(
         if (!base || paused) return
 
         // Lives across pauses so the series continues instead of restarting.
-        const ring = (ringRef.current ??= new RingBuffer<MonitorSample>(HISTORY_CAPACITY))
+        // One history per address: a new server must not inherit the last one's.
+        const id = `${base.host.trim().toLowerCase()}:${base.port}`
+
+        if (ringRef.current?.key !== id)
+            ringRef.current = {
+                key: id,
+                ring: new RingBuffer<MonitorSample>(HISTORY_CAPACITY),
+            }
+
+        const ring = ringRef.current.ring
         let timer: ReturnType<typeof setTimeout> | undefined
         let stopped = false
         let n = 0
@@ -1390,13 +1403,7 @@ function RconPanel({ ident }: { ident: Ident }) {
 
     if (saved === null) return <SkeletonRows count={3} className="p-4" />
 
-    const match =
-        saved.find((s) => ident.serverId !== null && s.serverId === ident.serverId) ??
-        saved.find(
-            (s) =>
-                s.host.toLowerCase() === ident.host.toLowerCase() &&
-                (ident.appId === null || s.appId === null || s.appId === ident.appId)
-        )
+    const match = savedRconFor(saved, ident)
 
     const form = (
         <div className="overflow-auto p-3">
