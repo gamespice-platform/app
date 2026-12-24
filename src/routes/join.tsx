@@ -145,10 +145,10 @@ function Notice({
 }) {
     return (
         <div
-            className={`rounded-xl border p-8 text-center text-sm ${
+            className={`p-8 text-center text-sm ${
                 danger
-                    ? 'border-danger/40 bg-danger/10 text-danger'
-                    : 'border-border text-muted'
+                    ? 'rounded-2xl border border-danger/40 bg-danger/10 text-danger'
+                    : 'gs-empty text-muted'
             }`}
         >
             {danger && <FiAlertTriangle className="mx-auto mb-2 size-4" />}

@@ -45,7 +45,7 @@ import { latencyState } from './server-live'
  */
 
 /** Columns dropped on a narrow window, in the order they stop earning space. */
-const WIDE_ONLY = 'hidden lg:table-cell'
+const WIDE_ONLY = 'hidden min-[90rem]:table-cell'
 const MEDIUM_ONLY = 'hidden md:table-cell'
 
 /**
@@ -272,7 +272,8 @@ export default function ServerTable({
          * table sideways instead of cutting the right-hand columns off. The
          * table keeps a minimum width for that to kick in; the viewport
          * breakpoints (MEDIUM_ONLY / WIDE_ONLY) can't see how much room the
-         * sidebar and filter panel have already taken. The header is no longer
+         * sidebar and filter panel have already taken. The Join
+         * column is pinned to the right edge meanwhile. The header is not
          * pinned to the page scroller, because a horizontal scroll container
          * is also a vertical one.
          */
@@ -280,11 +281,11 @@ export default function ServerTable({
             <div
                 ref={scroller}
                 onScroll={() => syncBar(scroller.current, bar.current)}
-                className="overflow-x-auto rounded-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="@container overflow-x-auto rounded-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
                 <table
                     ref={tableEl}
-                    className="w-full min-w-[56rem] border-collapse text-sm"
+                    className="w-full min-w-[44rem] min-[90rem]:min-w-[56rem] border-collapse text-sm"
                 >
                     <thead className="sticky top-0 z-10">
                         <tr className="border-b border-border bg-surface-secondary text-left text-xs uppercase tracking-wide text-muted">
@@ -317,7 +318,7 @@ export default function ServerTable({
                                 label="Server"
                                 sortKey="name"
                                 naturalDir="asc"
-                                className="w-full min-w-40"
+                                className="w-full min-w-52"
                             />
                             <th className={`${MEDIUM_ONLY} px-2 py-2 font-medium`}>
                                 Country
@@ -338,21 +339,21 @@ export default function ServerTable({
                                 label="Avg"
                                 sortKey="avgUsers"
                                 align="right"
-                                className={MEDIUM_ONLY}
+                                className={WIDE_ONLY}
                             />
                             <SortableTh
                                 {...sortable}
                                 label="Map"
                                 sortKey="map"
                                 naturalDir="asc"
-                                className={`${MEDIUM_ONLY} min-w-28`}
+                                className={`${MEDIUM_ONLY} min-w-20`}
                             />
                             <th
                                 className={`${WIDE_ONLY} min-w-36 px-2 py-2 font-medium`}
                             >
                                 Host
                             </th>
-                            <th className="w-px px-2 py-2 pr-3" />
+                            <th className="sticky right-0 w-px bg-surface-secondary px-2 py-2 pr-3" />
                         </tr>
                     </thead>
 
@@ -478,7 +479,7 @@ function ServerRow({
                 }}
                 tabIndex={0}
                 aria-expanded={expanded}
-                className={`cursor-pointer border-b border-border transition-colors hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
+                className={`group cursor-pointer border-b border-border transition-colors hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
                     expanded ? 'bg-surface-hover' : ''
                 }`}
             >
@@ -588,7 +589,7 @@ function ServerRow({
                 </td>
 
                 <td
-                    className={`${MEDIUM_ONLY} whitespace-nowrap px-2 py-2 text-right tabular-nums text-muted`}
+                    className={`${WIDE_ONLY} whitespace-nowrap px-2 py-2 text-right tabular-nums text-muted`}
                     title="Average players, over time"
                 >
                     {item.server?.avgUsers ?? 0}
@@ -613,7 +614,12 @@ function ServerRow({
                         : '—'}
                 </td>
 
-                <td className="whitespace-nowrap px-2 py-2 pr-3 text-right align-middle">
+                {/* Stays in view when the table is wider than the window. */}
+                <td
+                    className={`sticky right-0 whitespace-nowrap px-2 py-2 pr-3 text-right align-middle transition-colors group-hover:bg-surface-hover ${
+                        expanded ? 'bg-surface-hover' : 'bg-surface'
+                    }`}
+                >
                     <div className="inline-flex items-center justify-end gap-1.5">
                         {item.server?.host && item.server.port ? (
                             <MonitorButton
@@ -662,7 +668,7 @@ function ServerRow({
                             visible only by scrolling away from the row that
                             opened it.
                         */}
-                        <div className="sticky left-0 w-full px-3 pb-3 pt-1">
+                        <div className="sticky left-0 w-[100cqw] px-3 pb-3 pt-1">
                             <ExpandedServer
                                 item={item}
                                 live={live}

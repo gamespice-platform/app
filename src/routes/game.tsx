@@ -163,10 +163,10 @@ function Section({
     children: React.ReactNode
 }) {
     return (
-        <section className="flex flex-col gap-2">
+        <section className="gs-panel flex flex-col gap-3 p-4">
             <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-                    <Icon className="size-3.5" />
+                <h2 className="flex items-center gap-2 text-base font-bold">
+                    <Icon className="size-4 text-accent" />
                     {title}
                 </h2>
                 {action}
@@ -215,12 +215,12 @@ function TopServers({ appId }: { appId: number }) {
                 </p>
             )}
             {servers.data && servers.data.items.length > 0 && (
-                <div className="flex flex-col divide-y divide-border rounded-xl border border-border">
+                <div className="flex flex-col divide-y divide-border overflow-hidden gs-card">
                     {servers.data.items.map((row) => (
                         <Link
                             key={row.id}
                             to={`/view/server/${row.id}`}
-                            className="flex items-center gap-3 px-3 py-2 hover:bg-surface"
+                            className="flex items-center gap-3 px-3 py-2 hover:bg-surface-hover"
                         >
                             <span className="min-w-0 flex-1 truncate text-sm">
                                 {row.name}
@@ -312,7 +312,7 @@ export function Leaderboards({ appId }: { appId: number }) {
                                 type="button"
                                 onClick={() => choose(s.key)}
                                 aria-pressed={s.key === stat}
-                                className={`rounded-lg border px-2.5 py-1 text-xs ${
+                                className={`rounded-full border px-3 py-1 text-xs ${
                                     s.key === stat
                                         ? 'border-accent bg-accent text-accent-foreground'
                                         : 'border-border'
@@ -391,7 +391,7 @@ function Ranking({ board }: { board: StatsTopT }) {
         )
 
     return (
-        <div className="overflow-hidden rounded-xl border border-border">
+        <div className="overflow-hidden gs-card">
             <p className="border-b border-border px-3 py-1.5 text-[11px] text-muted">
                 {stat.name} · {stat.players.toLocaleString()} players
             </p>

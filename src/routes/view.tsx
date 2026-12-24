@@ -258,7 +258,7 @@ export default function ViewRoute() {
                         className="h-40 w-full object-cover sm:h-56"
                     />
                 ) : (
-                    <div className="h-24 w-full bg-surface-secondary" />
+                    <div className="h-16 w-full bg-linear-to-r from-accent/25 via-accent/10 to-transparent" />
                 )}
 
                 <button

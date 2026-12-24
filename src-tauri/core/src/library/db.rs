@@ -238,7 +238,7 @@ impl LibraryDb {
             .any(|f| f.starts_with(&folder) || folder.starts_with(f))
         {
             return Err(AppError::invalid(
-                "Another sandbox is changing this game folder. Try again in a moment.",
+                "This game folder is being changed. Try again in a moment.",
             ));
         }
 

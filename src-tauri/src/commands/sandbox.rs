@@ -1339,7 +1339,7 @@ pub async fn sandbox_deploy(
 }
 
 /// Take it back out.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn sandbox_purge(state: State<'_, AppState>, id: i64) -> AppResult<PurgeReport> {
     let _claim = state.library.claim_sandbox(id)?;
 

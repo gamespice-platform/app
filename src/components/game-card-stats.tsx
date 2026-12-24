@@ -12,8 +12,8 @@ import type { PlayAppRowT } from '~/components/play-center'
  * chart slot says so, so a card never changes height.
  */
 
-const TILE = 'flex min-w-0 flex-col rounded-lg bg-surface-secondary/60 px-2.5 py-1.5'
-const LABEL = 'truncate text-[10px] font-semibold uppercase tracking-wide text-muted'
+const TILE = 'flex min-w-0 flex-col rounded-lg bg-surface-secondary/60 px-2 py-1.5'
+const LABEL = 'truncate text-[10px] font-semibold text-muted'
 const VALUE = 'text-base font-extrabold leading-tight tabular-nums'
 
 export function GameCardStats({
@@ -32,7 +32,7 @@ export function GameCardStats({
             className="rounded-xl border border-border/70 p-2.5"
             style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${accent} 14%, transparent), transparent 70%)` }}
         >
-            <dl className="grid grid-cols-3 gap-2">
+            <dl className="grid grid-cols-3 gap-1.5">
                 <div className={TILE}>
                     <dt className={LABEL}>Now</dt>
                     <dd className={VALUE}>{compact(app.playerCnt)}</dd>
@@ -81,7 +81,7 @@ export function GameCardStats({
                     </p>
                 </>
             ) : (
-                <p className="mt-2.5 flex h-12 items-center justify-center rounded-md border border-dashed border-border/60 text-[11px] text-muted">
+                <p className="mt-2.5 flex h-[67px] items-center justify-center rounded-md border border-dashed border-border/60 text-[11px] text-muted">
                     {app.playerCnt > 0 ? 'Players per hour: not reported yet' : 'Quiet right now'}
                 </p>
             )}

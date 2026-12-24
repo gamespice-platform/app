@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Skeleton } from '~/components/skeleton'
+import { EmptyState } from '~/components/states'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiAlertTriangle, FiShield } from 'react-icons/fi'
 import { Button } from '@modcommunity/shared'
@@ -110,7 +111,7 @@ function TrustedKeys() {
     }
 
     return (
-        <section className="flex flex-col gap-2 rounded-xl border border-border p-3">
+        <section className="gs-panel flex flex-col gap-2 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0 flex-1 basis-56">
                     <h2 className="text-sm font-semibold">Trusted publishers</h2>
@@ -366,9 +367,7 @@ export default function PluginsRoute() {
                     </button>
                 </p>
             ) : (plugins.data?.length ?? 0) === 0 ? (
-                <p className="py-8 text-center text-sm text-muted">
-                    No plugins installed.
-                </p>
+                <EmptyState title="No plugins installed." />
             ) : (
                 <ul className="flex flex-col gap-2">
                     {plugins.data?.map((plugin) => (

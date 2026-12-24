@@ -918,9 +918,9 @@ impl DownloadManager {
 
         request = with_range(request, &part, existing);
 
-        let response = request
-            .send()
+        let response = tokio::time::timeout(STALL_TIMEOUT, request.send())
             .await
+            .map_err(|_| TransferError::retryable("The server did not answer for a minute."))?
             .map_err(|e| TransferError::retryable(format!("Could not reach the server: {e}")))?;
 
         let status = response.status();
@@ -1304,6 +1304,10 @@ impl From<AppError> for DirectFailure {
     }
 }
 
+fn stalled() -> AppError {
+    AppError::Network("The transfer stalled: no data for a minute.".into())
+}
+
 /// Download `url` to `dest` without a queue row (a plugin step with no queue handle).
 ///
 /// It goes through `dest.tmcpart` and asks for the missing tail with `Range`, as the queue does, so an
@@ -1321,7 +1325,10 @@ pub(crate) async fn fetch_direct(
     for attempt in 0..2 {
         let existing = resumable_len(&part, expect_sha.is_some());
         let request = with_range(http.get(url.clone()), &part, existing);
-        let response = request.send().await.map_err(AppError::from)?;
+        let response = tokio::time::timeout(STALL_TIMEOUT, request.send())
+            .await
+            .map_err(|_| stalled())?
+            .map_err(AppError::from)?;
         let status = response.status();
 
         if status == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {
@@ -1368,7 +1375,12 @@ pub(crate) async fn fetch_direct(
         let mut written = start;
         let mut stream = response.bytes_stream();
 
-        while let Some(chunk) = stream.next().await {
+        // The caller may hold a sandbox claim, so a server that goes quiet has to
+        // end the download rather than keep that sandbox busy for good.
+        while let Some(chunk) = tokio::time::timeout(STALL_TIMEOUT, stream.next())
+            .await
+            .map_err(|_| stalled())?
+        {
             let chunk = chunk.map_err(AppError::from)?;
 
             written += chunk.len() as u64;

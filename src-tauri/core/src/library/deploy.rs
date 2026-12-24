@@ -352,25 +352,29 @@ pub async fn stage_mod(
         return StageOutcome::failed(&member.mod_key, "That rule declares no install steps.");
     };
 
-    // The staging folder is this run's `gameDir`. Cleared first, so a re-stage
-    // at a different version does not leave the old jar beside the new one —
-    // the classic `cool-1.3.jar` + `cool-1.4.jar` crash.
+    // This run's `gameDir` is an empty folder beside the real staging folder,
+    // swapped in once every step has worked. Empty, so a re-stage at a different
+    // version does not leave the old jar beside the new one — the classic
+    // `cool-1.3.jar` + `cool-1.4.jar` crash. Beside, so a download that fails
+    // leaves the staged version whole: the database still calls it staged, and a
+    // game folder deployed by link points straight into it.
     let stage = deploy::stage_dir(ctx.staging_root, sandbox.id, &member.mod_key);
 
-    let _ = std::fs::remove_dir_all(&stage);
-
-    if let Err(e) = std::fs::create_dir_all(&stage) {
-        return StageOutcome::failed(
-            &member.mod_key,
-            format!("Could not prepare the staging folder: {e}"),
-        );
-    }
+    let fresh = match FreshStage::prepare(&stage) {
+        Ok(fresh) => fresh,
+        Err(e) => {
+            return StageOutcome::failed(
+                &member.mod_key,
+                format!("Could not prepare the staging folder: {e}"),
+            );
+        }
+    };
 
     let mut settings = ctx.settings.clone();
 
     settings.game_dirs.insert(
         entry.app_id.unwrap_or(sandbox.app_id).to_string(),
-        stage.display().to_string(),
+        fresh.path().display().to_string(),
     );
 
     let manifest = rule.as_manifest();
@@ -418,7 +422,14 @@ pub async fn stage_mod(
 
     let run_ctx = stage_context(entry, sandbox, &file_name);
 
-    let report = executor.run(&manage.install, &run_ctx).await;
+    let mut report = executor.run(&manage.install, &run_ctx).await;
+
+    if report.ok {
+        if let Err(e) = fresh.commit() {
+            report.ok = false;
+            report.error = Some(format!("Could not swap in the new files: {e}"));
+        }
+    }
 
     if report.ok {
         let _ = db.sandbox_mark_staged(
@@ -460,6 +471,81 @@ pub async fn stage_mod(
         rule: Some(rule.source.clone()),
         files: report.applied.len(),
         error: report.error.clone(),
+    }
+}
+
+/// A staging folder being filled, beside the one it will replace.
+///
+/// Dropped without [`FreshStage::commit`] it deletes itself, so every way out of
+/// a failed run leaves the previous files where they were.
+struct FreshStage {
+    fresh: PathBuf,
+    old: PathBuf,
+    stage: PathBuf,
+}
+
+impl FreshStage {
+    fn prepare(stage: &Path) -> std::io::Result<Self> {
+        let name = stage
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+
+        // `stage_dir` never yields a name with a leading dot, so neither of
+        // these can be another mod's folder.
+        let this = Self {
+            fresh: stage.with_file_name(format!(".new-{name}")),
+            old: stage.with_file_name(format!(".old-{name}")),
+            stage: stage.to_path_buf(),
+        };
+
+        // What a crash halfway through a swap leaves behind.
+        if this.old.exists() {
+            if this.stage.exists() {
+                std::fs::remove_dir_all(&this.old)?;
+            } else {
+                std::fs::rename(&this.old, &this.stage)?;
+            }
+        }
+
+        if this.fresh.exists() {
+            std::fs::remove_dir_all(&this.fresh)?;
+        }
+
+        std::fs::create_dir_all(&this.fresh)?;
+
+        Ok(this)
+    }
+
+    fn path(&self) -> &Path {
+        &self.fresh
+    }
+
+    fn commit(self) -> std::io::Result<()> {
+        let replacing = self.stage.exists();
+
+        if replacing {
+            std::fs::rename(&self.stage, &self.old)?;
+        }
+
+        if let Err(e) = std::fs::rename(&self.fresh, &self.stage) {
+            if replacing {
+                let _ = std::fs::rename(&self.old, &self.stage);
+            }
+
+            return Err(e);
+        }
+
+        // A leftover is cleared by the next `prepare`.
+        let _ = std::fs::remove_dir_all(&self.old);
+
+        Ok(())
+    }
+}
+
+impl Drop for FreshStage {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.fresh);
     }
 }
 

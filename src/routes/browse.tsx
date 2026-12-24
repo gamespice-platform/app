@@ -871,8 +871,8 @@ export default function BrowseRoute() {
     )
 
     return (
-        <div className="flex h-full flex-col">
-            <header className="flex flex-col gap-3 border-b border-border bg-surface px-4 py-3">
+        <div className="flex min-h-0 flex-1 flex-col">
+            <header className="gs-panel m-4 mb-0 flex flex-col gap-3 px-4 py-3">
                 <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
                     <div>
                         <p className="gs-eyebrow">Browse</p>
@@ -1057,7 +1057,7 @@ export default function BrowseRoute() {
 
             <div className="flex min-h-0 flex-1">
                 {wide && (
-                    <aside className="w-64 shrink-0 overflow-y-auto border-r border-border bg-surface/60 p-4">
+                    <aside className="gs-panel my-4 ml-4 w-64 shrink-0 overflow-y-auto p-4">
                         <p className="gs-eyebrow mb-3">
                             Filters{activeCount > 0 ? ` · ${activeCount} on` : ''}
                         </p>

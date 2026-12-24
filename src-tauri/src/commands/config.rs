@@ -165,6 +165,9 @@ pub fn config_write(
     path: String,
     contents: String,
 ) -> AppResult<SaveReport> {
+    // A deploy or a purge may be moving this very file.
+    let _claim = state.library.claim_sandbox(sandbox_id)?;
+
     let ctx = context(&state, sandbox_id)?;
 
     let outcome = tmc_core::plugins::config::write(

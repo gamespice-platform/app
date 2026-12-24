@@ -56,7 +56,7 @@ Splitting them is what makes the whole feature work:
 
 - **Every install rule written before sandboxes existed still works.** A rule that copies to `mods/{fileName}` writes to `<staging>/<sandbox>/<mod>/mods/foo.jar`, and deployment puts `mods/foo.jar` in the game folder. The rule never learns which strategy is in use, and it should not — "where does this game's mod go" and "how do files reach the game folder" are different questions.
 - **Switching sandboxes is a link operation, not a download.** Staging survives an undeploy.
-- **Nothing half-downloaded is ever in the game folder.**
+- **Nothing half-downloaded is ever in the game folder.** Nor in staging: a stage fills an empty folder beside the real one and is swapped in only when every step has worked, so a failed update leaves the version already staged (and any links into it) intact.
 
 `pluginData` is scoped per sandbox and per mod (`jail_for_scoped`). Two sandboxes staging the same mod run identical steps with an identical `{fileName}`; a shared scratch directory meant the second run's download landed on the first's, and a sandbox pinned to an older release quietly got the newer file.
 

@@ -22,7 +22,7 @@ use tauri::{AppHandle, State};
 use tmc_core::audit;
 use tmc_core::error::{AppError, AppResult};
 use tmc_core::launch::{describe, LaunchPlan};
-use tmc_core::library::db::LibraryEntry;
+use tmc_core::library::db::{FolderClaim, LibraryEntry};
 use tmc_core::library::install::{install_one, preflight, rule_for, uninstall_one, InstallCtx};
 use tmc_core::library::{sync_installs, sync_once, InstallOutcome, SyncReport, FULL_SYNC_EVERY};
 use tmc_core::plugins::apps::{AppPluginKind, AppPlugins};
@@ -140,6 +140,12 @@ pub async fn library_sync(
 
             let holder = resolve_ctx(&state, &entry);
 
+            // Refused while a sandbox is being deployed there. The row is
+            // unchanged, so a later pass plans it again.
+            let Ok(_claim) = holder.claim(&state, &entry) else {
+                continue;
+            };
+
             let _ = uninstall_one(&state.library, &entry, &holder.ctx(&state), forget).await;
         }
     }
@@ -147,6 +153,10 @@ pub async fn library_sync(
     for id in &report.to_install {
         if let Ok(Some(entry)) = state.library.get(id) {
             let holder = resolve_ctx(&state, &entry);
+
+            let Ok(_claim) = holder.claim(&state, &entry) else {
+                continue;
+            };
 
             let _ = install_one(&state.library, &entry, &holder.ctx(&state)).await;
         }
@@ -174,6 +184,22 @@ struct CtxHolder {
 }
 
 impl CtxHolder {
+    /// Hold the folder this entry is installed into, which a sandbox of the
+    /// same game may be deploying to. `None` when there is no folder to hold.
+    fn claim(&self, state: &AppState, entry: &LibraryEntry) -> AppResult<Option<FolderClaim>> {
+        let configured = || {
+            let id = entry.app_id?.to_string();
+
+            self.settings.game_dirs.get(&id).map(PathBuf::from)
+        };
+
+        self.install_dir
+            .clone()
+            .or_else(configured)
+            .map(|dir| state.library.claim_folder(&dir))
+            .transpose()
+    }
+
     fn ctx<'a>(&'a self, state: &'a AppState) -> InstallCtx<'a> {
         InstallCtx {
             plugins: &self.plugins,
@@ -236,6 +262,8 @@ pub async fn library_install(state: State<'_, AppState>, id: String) -> AppResul
     // sentence, not a failure two hundred megabytes in.
     preflight(&entry, &ctx)?;
 
+    let _claim = holder.claim(&state, &entry)?;
+
     Ok(install_one(&state.library, &entry, &ctx).await)
 }
 
@@ -252,6 +280,7 @@ pub async fn library_uninstall(
         .ok_or_else(|| AppError::invalid("That item is not in your library."))?;
 
     let holder = resolve_ctx(&state, &entry);
+    let _claim = holder.claim(&state, &entry)?;
 
     Ok(uninstall_one(&state.library, &entry, &holder.ctx(&state), false).await)
 }

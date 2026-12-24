@@ -148,6 +148,27 @@ export function safeHref(raw: string): string | null {
     }
 }
 
+/** `\_` is how an author writes a literal `_`; the backslash is not theirs to show. */
+function unescape(text: string): string {
+    return text.replace(/\\([\\`*_{}[\]()#+\-.!<>~|])/g, '$1')
+}
+
+/**
+ * The words and the address of a link, an image or an image inside a link.
+ *
+ * An image becomes a link named by its alt text. It is never loaded: fetching
+ * it would tell whoever published the description who is reading it.
+ */
+export function parseLink(token: string): { text: string; href: string } | null {
+    const badge = /^\[!\[([^\]]*)\]\([^)\s]+\)\]\(([^)\s]+)\)$/.exec(token)
+    const plain = /^!?\[([^\]]*)\]\(([^)\s]+)\)$/.exec(token)
+    const found = badge ?? plain
+
+    if (!found) return null
+
+    return { text: unescape(found[1]!).trim() || 'Image', href: found[2]! }
+}
+
 /**
  * Inline markup → React nodes.
  *
@@ -157,7 +178,8 @@ export function safeHref(raw: string): string | null {
  */
 function inline(text: string, keyBase: string): React.ReactNode[] {
     const out: React.ReactNode[] = []
-    const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/g
+    const pattern =
+        /(\\[\\`*_{}[\]()#+\-.!<>~|]|\[!\[[^\]]*\]\([^)\s]+\)\]\([^)\s]+\)|!\[[^\]]*\]\([^)\s]+\)|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/g
 
     let last = 0
     let match: RegExpExecArray | null
@@ -169,8 +191,10 @@ function inline(text: string, keyBase: string): React.ReactNode[] {
         const token = match[0]
         const key = `${keyBase}-${n++}`
 
-        if (token.startsWith('**')) {
-            out.push(<strong key={key}>{token.slice(2, -2)}</strong>)
+        if (token.startsWith('\\')) {
+            out.push(token.slice(1))
+        } else if (token.startsWith('**')) {
+            out.push(<strong key={key}>{unescape(token.slice(2, -2))}</strong>)
         } else if (token.startsWith('`')) {
             out.push(
                 <code
@@ -180,11 +204,11 @@ function inline(text: string, keyBase: string): React.ReactNode[] {
                     {token.slice(1, -1)}
                 </code>
             )
-        } else if (token.startsWith('[')) {
-            const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(token)
-            const href = link ? safeHref(link[2]!) : null
+        } else if (token.startsWith('[') || token.startsWith('!')) {
+            const link = parseLink(token)
+            const href = link ? safeHref(link.href) : null
 
-            if (href) {
+            if (link && href) {
                 out.push(
                     <button
                         key={key}
@@ -195,7 +219,7 @@ function inline(text: string, keyBase: string): React.ReactNode[] {
                         onClick={() => void openUrl(href)}
                         className="text-accent underline underline-offset-2"
                     >
-                        {link![1]}
+                        {link.text}
                     </button>
                 )
             } else {
@@ -204,7 +228,7 @@ function inline(text: string, keyBase: string): React.ReactNode[] {
                 out.push(token)
             }
         } else {
-            out.push(<em key={key}>{token.slice(1, -1)}</em>)
+            out.push(<em key={key}>{unescape(token.slice(1, -1))}</em>)
         }
 
         last = match.index + token.length

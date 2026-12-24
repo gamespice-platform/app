@@ -308,7 +308,7 @@ export function CatalogCard({
                 </div>
 
                 {gamespice && play ? (
-                    <div className="mt-auto">
+                    <div className="mb-auto">
                         <GameCardStats app={play} accent={look?.accent} />
                     </div>
                 ) : (

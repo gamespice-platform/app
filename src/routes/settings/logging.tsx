@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Skeleton } from '~/components/skeleton'
+import { EmptyState } from '~/components/states'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@modcommunity/shared'
 
@@ -115,9 +116,7 @@ export default function LoggingRoute() {
                     </button>
                 </p>
             ) : (entries.data?.length ?? 0) === 0 ? (
-                <p className="py-8 text-center text-sm text-muted">
-                    Nothing recorded at this level yet.
-                </p>
+                <EmptyState title="Nothing recorded at this level yet." />
             ) : (
                 <ul className="flex flex-col divide-y divide-border overflow-hidden gs-panel">
                     {entries.data?.map((entry, index) => (

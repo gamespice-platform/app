@@ -730,7 +730,7 @@ function Price({
     const off = saleOff(item)
 
     return (
-        <span className="flex items-baseline gap-1.5">
+        <span className="flex flex-wrap items-baseline gap-x-1.5 whitespace-nowrap">
             <span
                 className={`font-extrabold tabular-nums ${large ? 'text-2xl' : 'text-base'}`}
             >

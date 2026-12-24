@@ -596,6 +596,52 @@ async fn a_subscription_becomes_a_deployed_game_folder_and_back_again() {
 /// The one case where a deploy has to modify the game folder — and the one
 /// where getting it wrong is unrecoverable, because the displaced file may be
 /// the only copy in existence.
+/// The database goes on calling the old release staged after a failed update, so
+/// its files have to survive one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_restage_keeps_the_files_already_staged() {
+    let world = world();
+    let entry = subscribe(&world, serve(archive()).await);
+    let sandbox = sandbox_with(&world, Strategy::Direct);
+    let member = sandbox.mods.first().expect("one mod").clone();
+    let stage = deploy::stage_dir(&world.staging, sandbox.id, &member.mod_key);
+    let zip = world.downloads_dir().join("cool.zip");
+
+    std::fs::write(&zip, archive()).expect("write");
+
+    let first = stage_mod(&world.db, &sandbox, &member, &entry, &world.ctx()).await;
+
+    assert!(first.ok, "{:?}", first.error);
+
+    let good = snapshot(&stage);
+
+    assert!(good.contains_key("mods/cool.jar"));
+
+    // The rule's `mkdir` works and its `extract` does not: a run that fails
+    // halfway, which is the one that used to leave an empty folder.
+    std::fs::write(&zip, b"not a zip").expect("write");
+
+    let second = stage_mod(&world.db, &sandbox, &member, &entry, &world.ctx()).await;
+
+    assert!(!second.ok);
+    assert_eq!(snapshot(&stage), good);
+
+    // A re-stage that works replaces the folder rather than adding to it.
+    std::fs::write(stage.join("mods/stale.jar"), "OLD").expect("write");
+    std::fs::write(&zip, archive()).expect("write");
+
+    let third = stage_mod(&world.db, &sandbox, &member, &entry, &world.ctx()).await;
+
+    assert!(third.ok, "{:?}", third.error);
+    assert_eq!(snapshot(&stage), good);
+
+    let beside = std::fs::read_dir(stage.parent().expect("parent"))
+        .expect("read")
+        .count();
+
+    assert_eq!(beside, 1, "nothing is left beside the staging folder");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_game_file_a_mod_replaces_is_set_aside_and_put_back() {
     let world = world();

@@ -140,8 +140,7 @@ function RailItem({
                     <>
                         <NavLink
                             to={node.to}
-                            // "Find a party" lives under /party; only one of the two is current.
-                            end={node.id === 'party'}
+                            end={node.end}
                             className={`${rowBase} ${tone} flex-1`}
                         >
                             {label}
@@ -389,8 +388,9 @@ export default function Shell() {
                     >
                         <div
                             key={pathname.split('/')[1]}
-                            // Messages fills the window and scrolls inside its own panels.
-                            className={`gs-fade ${pathname.startsWith('/messages') ? 'h-full' : 'min-h-full'}`}
+                            // These two fill the window and scroll inside their own panels.
+                            // The rest are a flex column, so a screen can grow to the bottom.
+                            className={`gs-fade ${/^\/(messages|settings)(\/|$)/.test(pathname) ? 'h-full' : 'flex min-h-full flex-col'}`}
                         >
                             <Outlet />
                         </div>

@@ -42,6 +42,8 @@ export type NavNode = {
     icon: IconType
     /** One line, shown on the landing page card. */
     description: string
+    /** Only `to` itself is this node's screen: another node lives below it. */
+    end?: boolean
     /** Also highlight for these path prefixes. */
     match?: string[]
     /**
@@ -261,6 +263,7 @@ export const FRIENDS: NavNode = {
         {
             id: 'party',
             to: '/party',
+            end: true,
             label: 'Party',
             icon: FiUserPlus,
             description: 'Your party, its invites and the ready check.',
@@ -328,7 +331,7 @@ function underPath(path: string, base: string): boolean {
 /** Whether the path is this node's own screen (not a child's). */
 export function isOwn(node: NavNode, pathname: string): boolean {
     if (node.virtual) return false
-    if (underPath(pathname, node.to)) return true
+    if (node.end ? pathname === node.to : underPath(pathname, node.to)) return true
 
     return (node.match ?? []).some((prefix) => underPath(pathname, prefix))
 }

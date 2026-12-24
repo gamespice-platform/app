@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { safeHref } from './markdown'
+import { parseLink, safeHref } from './markdown'
 
 describe('safeHref', () => {
     it('passes https through, normalised', () => {
@@ -41,5 +41,21 @@ describe('safeHref', () => {
         expect(safeHref('//example.com/proto-relative')).toBeNull()
         expect(safeHref('not a url')).toBeNull()
         expect(safeHref('')).toBeNull()
+    })
+})
+
+describe('parseLink', () => {
+    it('reads links, images and images inside links', () => {
+        expect(parseLink('[Docs](https://a.b/c)')).toEqual({ text: 'Docs', href: 'https://a.b/c' })
+        expect(parseLink('![Shot](https://a.b/c.png)')).toEqual({ text: 'Shot', href: 'https://a.b/c.png' })
+        expect(parseLink('[![Build](https://a.b/i.svg)](https://a.b/ci)')).toEqual({
+            text: 'Build',
+            href: 'https://a.b/ci',
+        })
+    })
+
+    it('unescapes the words and names an image without any', () => {
+        expect(parseLink('[sm\\_sp](https://a.b/)')?.text).toBe('sm_sp')
+        expect(parseLink('![](https://a.b/c.png)')?.text).toBe('Image')
     })
 })

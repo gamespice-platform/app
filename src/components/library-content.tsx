@@ -5,7 +5,6 @@ import {
     FiArrowDownCircle,
     FiCheckCircle,
     FiExternalLink,
-    FiPauseCircle,
     FiRefreshCw,
     FiSlash,
     FiTrash2,
@@ -18,6 +17,7 @@ import { openExternally } from '~/lib/external'
 import { useAppIcons } from '~/lib/hooks/use-app-icons'
 import { GameIcon } from '~/components/game-icon'
 import { ItemThumb } from '~/components/item-thumb'
+import { EmptyState } from '~/components/states'
 import type { LibraryRowT } from '~/lib/ipc/schemas'
 
 /**
@@ -360,27 +360,25 @@ export default function LibraryContent() {
                 ))}
             </div>
 
-            <div className="rounded-xl border border-border">
-                {shown.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 p-8 text-center">
-                        <FiPauseCircle className="h-6 w-6 text-muted" />
-                        <p className="text-sm">
-                            {rows.length === 0
-                                ? 'Nothing subscribed yet.'
-                                : 'Nothing matches this filter.'}
-                        </p>
-                        {rows.length === 0 ? (
-                            <p className="max-w-sm text-xs text-muted">
-                                Subscribe to a mod, asset or collection — here or on
-                                the website — and it will install itself on every
-                                device you are signed in on.
-                            </p>
-                        ) : null}
-                    </div>
-                ) : (
-                    shown.map((row) => <LibraryRow key={row.id} row={row} />)
-                )}
-            </div>
+            {shown.length === 0 ? (
+                <EmptyState
+                    title={
+                        rows.length === 0
+                            ? 'Nothing subscribed yet.'
+                            : 'Nothing matches this filter.'
+                    }
+                >
+                    {rows.length === 0
+                        ? 'Subscribe to a mod, asset or collection, here or on the website, and it installs itself on every device you are signed in on.'
+                        : null}
+                </EmptyState>
+            ) : (
+                <div className="gs-panel overflow-hidden">
+                    {shown.map((row) => (
+                        <LibraryRow key={row.id} row={row} />
+                    ))}
+                </div>
+            )}
         </div>
     )
 }

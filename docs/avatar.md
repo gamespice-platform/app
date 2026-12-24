@@ -39,7 +39,7 @@ The webview has no `fetch` and no token. Every read and write is an IPC call:
 
 ## Favourites and compare
 
-Both shared editors take a `shelf` prop (`@modcommunity/shared` 4.27.0): each card gets a star and, for avatars, bases and items, a compare tick, with a side-by-side comparison of up to three. The app passes `useStudioShelf`, which keeps the stars per game (and one list for the Studio). The Studio also has saved looks: the last saved look can be kept, renamed, compared, worn again or forgotten. Stars and saved looks stay on this device (`localStorage`, read through zod) and are not synced to the account.
+Both shared editors take a `shelf` prop (`@modcommunity/shared` 4.28.0): each card gets a star and, for avatars, bases and items, a compare tick, with a side-by-side comparison of up to three. The app passes `useStudioShelf`, which keeps the stars per game (and one list for the Studio). The Studio also has saved looks: the last saved look can be kept, renamed, compared, worn again or forgotten. Stars and saved looks stay on this device (`localStorage`, read through zod) and are not synced to the account.
 
 ## Not done here
 

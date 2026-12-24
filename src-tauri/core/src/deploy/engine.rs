@@ -932,8 +932,7 @@ mod tests {
         std::fs::remove_file(&at).expect("remove");
         std::fs::write(&at, b"edited by the user").expect("write");
 
-        let second =
-            deploy(&request(&fx, Strategy::Direct, &mods, &first.ledger)).expect("deploy");
+        let second = deploy(&request(&fx, Strategy::Direct, &mods, &first.ledger)).expect("deploy");
 
         assert_eq!(second.ledger.len(), 1);
         assert_eq!(second.ledger[0].backup, first.ledger[0].backup);
