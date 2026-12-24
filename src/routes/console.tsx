@@ -122,7 +122,7 @@ export default function ConsoleRoute() {
 
     if (probe.state === 'missing') {
         return (
-            <Notice title="The TMC command-line tool is not installed">
+            <Notice title="The tmc command-line tool is not installed">
                 This build of the app does not include the{' '}
                 <code className="selectable">tmc</code> program (release builds
                 do), and none was found on this computer. Install it with Python

@@ -9,6 +9,10 @@ The GameSpice App's releases, newest first. A version here is the one in `packag
 - Fixed: security hardening of archive extraction, file paths, downloads, plugin folders and console commands, and crates updated for published advisories.
 - Fixed: screens load on first open and file-heavy work no longer blocks the window.
 - Fixed: your party stats showed an error, and Messages now fills the window.
+- Fixed: the Workshop shows its packs when you are signed out, with a sign-in prompt for subscribing.
+- Fixed: an avatar editor whose data the site fails to send now says so plainly and offers to try again.
+- Fixed: the Linux install script no longer accepts ARM computers for which no release is built.
+- Fixed: wording on Friends, RCON, Console and catalogue screens, and "1 subscriber".
 - Fixed: uninstalling a game or changing a sandbox's mods is refused while another action is writing those files, and an install or staging cut short by a crash is recovered on the next start.
 
 ## 0.5.28

@@ -292,7 +292,7 @@ export const CONSOLE: NavNode = {
     to: '/console',
     label: 'Console',
     icon: FiBookOpen,
-    description: 'The TMC command-line tool.',
+    description: 'The tmc command-line tool.',
 }
 
 export const SETTINGS: NavNode = {

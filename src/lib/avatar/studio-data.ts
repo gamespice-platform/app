@@ -148,6 +148,15 @@ export function statusOf(err: unknown): number {
     }
 }
 
+/** What an editor shows for a failed load: a bare server status gets a sentence. */
+export function avatarError(err: unknown): string {
+    const message = messageOf(err)
+
+    return /^HTTP 5\d\d$/.test(message)
+        ? `The site could not send your avatar data (${message}). Try again later.`
+        : message
+}
+
 export async function writeStudio(
     what: StudioWriteT,
     body: unknown

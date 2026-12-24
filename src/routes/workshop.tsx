@@ -92,6 +92,14 @@ export default function WorkshopRoute() {
                     </nav>
                 }
             />
+            {tab === 'browse' && !signedIn && !resolving && (
+                <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                    Sign in to subscribe to packs.
+                    <Button btnType="primary" onClick={() => void signIn()}>
+                        Sign in
+                    </Button>
+                </p>
+            )}
             {tab === 'browse' && <BrowseTab signedIn={signedIn} />}
             {tab !== 'browse' && resolving && (
                 <p role="status" className="text-sm text-muted">
@@ -143,7 +151,8 @@ function BrowseTab({ signedIn }: { signedIn: boolean }) {
         sort,
     }
     const cat = useInfiniteQuery({
-        queryKey: ['gamespice', 'workshop-catalog', filters],
+        // Signed in or not is part of the key: `subscribed` differs.
+        queryKey: ['gamespice', 'workshop-catalog', filters, signedIn],
         initialPageParam: 1,
         queryFn: ({ pageParam }) =>
             api.workshopCatalog({ ...filters, page: pageParam, per: 24 }),

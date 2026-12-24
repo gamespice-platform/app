@@ -43,7 +43,7 @@ export function classify(raw: string): Builtin {
 
 /** What `help` prints. Plain text lines; the screen draws them as notes. */
 export const HELP_LINES: readonly string[] = [
-    'This is the TMC command-line tool. A command here behaves exactly like `tmc ...` in a terminal.',
+    'This is the tmc command-line tool. A command here behaves exactly like `tmc ...` in a terminal.',
     'The leading "tmc" is optional: `mod list --mine` and `tmc mod list --mine` are the same.',
     '',
     '  --help, help <command>   what a command takes (the tool prints its own list)',

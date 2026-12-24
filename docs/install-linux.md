@@ -10,7 +10,7 @@ curl -fsSL https://gamespice.net/install.sh | sh
 
 ## What it does
 
-1. Detects the architecture (x86_64 and aarch64; anything else stops with a message), the distribution from `/etc/os-release` (`ID` and `ID_LIKE`), the package manager, an immutable or image-based root, WSL, containers, the session type (Wayland, X11, headless), the init system, musl, and whether FUSE 2 is usable.
+1. Detects the architecture (x86_64; releases have no ARM build, so aarch64 works only with `GS_APPIMAGE`, and anything else stops with a message), the distribution from `/etc/os-release` (`ID` and `ID_LIKE`), the package manager, an immutable or image-based root, WSL, containers, the session type (Wayland, X11, headless), the init system, musl, and whether FUSE 2 is usable.
 2. Offers the prerequisites for this package manager, if any are missing.
 3. Resolves the release, downloads the AppImage, and verifies it. Nothing is written to the install location until the download has verified.
 4. Installs the AppImage to a per-user location, then registers the launcher entry, the icons and the `gs://` scheme.

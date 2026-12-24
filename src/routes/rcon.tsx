@@ -133,7 +133,7 @@ export default function RconRoute() {
                                 value: servers.filter((s) => s.hasPassword).length,
                             },
                             {
-                                label: 'Linked to TMC',
+                                label: 'Linked to a listing',
                                 value: servers.filter((s) => s.serverId !== null).length,
                             },
                         ]}
@@ -213,7 +213,7 @@ export default function RconRoute() {
                                             {server.name}
                                             {server.serverId !== null && (
                                                 <FiLink
-                                                    aria-label="Linked to a TMC server"
+                                                    aria-label="Linked to a server listing"
                                                     className="size-3 shrink-0 text-accent"
                                                 />
                                             )}
@@ -455,7 +455,7 @@ export function Console({
                                     to={`/view/server/${server.serverId}`}
                                     className="text-accent hover:underline"
                                 >
-                                    TMC server page
+                                    Server page
                                 </Link>
                             </>
                         )}
@@ -785,7 +785,7 @@ export function ServerForm({
 }: {
     /** Present when editing. */
     server?: RconServerT
-    /** Initial values when adding (e.g. from a TMC server page). */
+    /** Initial values when adding (e.g. from a server page). */
     preset?: {
         name?: string
         host?: string

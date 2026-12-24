@@ -14,13 +14,13 @@ import { BTN_GHOST, BTN_PRIMARY } from '~/components/play-center'
 import { useApiEnv } from '~/lib/api/env'
 import { useAuth } from '~/lib/auth/provider'
 import {
+    avatarError,
     loadGameStudio,
     loadMemberStudio,
     writeStudio,
 } from '~/lib/avatar/studio-data'
 import { canonicalSlug, isPlatformSlug } from '~/lib/gamespice/games'
 import { useGameBySlug } from '~/lib/gamespice/use-game'
-import { messageOf } from '~/lib/ipc'
 import { ipc } from '~/lib/ipc/commands'
 import { PageHeader, Segmented } from '~/components/page'
 import { PageSkeleton } from '~/components/skeleton'
@@ -34,10 +34,23 @@ import { useStudioShelf } from '~/lib/avatar/use-shelf'
  * and the model bytes through Rust (`avatar_asset`) so the CSP stays shut.
  */
 
-function Note({ children, back }: { children: ReactNode; back?: string }) {
+function Note({
+    children,
+    back,
+    retry,
+}: {
+    children: ReactNode
+    back?: string
+    retry?: () => void
+}) {
     return (
         <div className="flex flex-col items-start gap-3 p-4">
             <p className="text-sm text-muted">{children}</p>
+            {retry && (
+                <button type="button" className={BTN_GHOST} onClick={retry}>
+                    Try again
+                </button>
+            )}
             {back && (
                 <Link to={back} className={BTN_GHOST}>
                     Back
@@ -161,7 +174,8 @@ function MemberBody({ base }: { base: string }) {
     const shelf = useStudioShelf('profile')
 
     if (q.isPending) return <PageSkeleton />
-    if (q.error) return <Note>{messageOf(q.error)}</Note>
+    if (q.error)
+        return <Note retry={() => void q.refetch()}>{avatarError(q.error)}</Note>
 
     return <AvatarEditor {...q.data} shelf={shelf} />
 }
@@ -201,7 +215,8 @@ function GameBody({ appId, base }: { appId: number; base: string }) {
     const shelf = useStudioShelf(`app:${appId}`)
 
     if (q.isPending) return <PageSkeleton />
-    if (q.error) return <Note>{messageOf(q.error)}</Note>
+    if (q.error)
+        return <Note retry={() => void q.refetch()}>{avatarError(q.error)}</Note>
     if (!q.data) return <Note>This game has avatars switched off.</Note>
 
     const { library, me, actions, points, manifest } = q.data

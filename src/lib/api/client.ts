@@ -173,7 +173,7 @@ export const api = {
 
     /** The whole Workshop: search, kind and game filters, sort, page; plus what is subscribed. */
     workshopCatalog: (q: Partial<WorkshopCatalogQueryT> = {}) =>
-        get('/workshop/catalog', WorkshopCatalogResponse, q, true),
+        get('/workshop/catalog', WorkshopCatalogResponse, q),
 
     /** The member's own packs that are, or can be, offered in the Workshop. */
     workshopOwned: () =>

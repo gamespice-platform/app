@@ -147,7 +147,8 @@ ID_LIKE=arch' "pacman curl"
 o="$(run_plan "$P")"; expect "$o" immutable=steamos steamdeck; expect_text "$o" "read-only root" steamdeck
 
 profile aarch64 'ID=debian' "apt-get curl"
-o="$(ARCHM=aarch64 run_plan "$P")"; expect "$o" arch=aarch64 aarch64
+o="$(ARCHM=aarch64 run_plan "$P")"; expect_text "$o" "no AppImage is published for aarch64" aarch64
+o="$(GS_APPIMAGE=/tmp/local.AppImage ARCHM=aarch64 run_plan "$P")"; expect "$o" arch=aarch64 aarch64-local
 o="$(ARCHM=riscv64 run_plan "$P")"; expect_text "$o" "no AppImage is published for riscv64" riscv64
 
 profile wsl 'ID=ubuntu

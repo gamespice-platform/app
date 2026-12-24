@@ -184,10 +184,19 @@ export function PackCard(p: PackCardProps) {
                         </span>
                     )}
                     {p.subscribers != null && (
-                        <span className={chip} title="Subscribers">
+                        <span
+                            className={chip}
+                            title={
+                                p.subscribers === 1 ? 'Subscriber' : 'Subscribers'
+                            }
+                        >
                             <FiUsers aria-hidden="true" />{' '}
                             {compactCount(p.subscribers)}
-                            <span className="sr-only"> subscribers</span>
+                            <span className="sr-only">
+                                {p.subscribers === 1
+                                    ? ' subscriber'
+                                    : ' subscribers'}
+                            </span>
                         </span>
                     )}
                     {p.downloads != null && (

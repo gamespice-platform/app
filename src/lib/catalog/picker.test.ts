@@ -50,7 +50,7 @@ describe('versionOptions', () => {
         const last = rows[rows.length - 1]
         expect(last?.value).toBe('1.21.4-custom')
         expect(last?.label).toBe('1.21.4-custom (custom)')
-        expect(last?.hint).toBe('TMC will not install this; install it yourself.')
+        expect(last?.hint).toBe('GameSpice will not install this; install it yourself.')
     })
     it('marks unmanaged, preview and deprecated rows, and hides withdrawn ones', () => {
         const base = catalog.versions.items[0]!
@@ -65,7 +65,7 @@ describe('versionOptions', () => {
         )
         expect(rows.map((r) => r.hint)).toEqual([
             undefined,
-            'Not installed by TMC',
+            'Not installed by GameSpice',
             'Snapshot',
             'Deprecated: broken',
         ])

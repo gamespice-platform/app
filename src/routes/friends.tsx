@@ -517,8 +517,11 @@ function PartySection({ party, error }: { party: PartyT | null; error: unknown }
     if (!party)
         return (
             <p className="text-xs text-muted">
-                Not in a party. Parties are made in a game or on the website; an
-                invite you receive shows up here.
+                Not in a party. Create or join one on the{' '}
+                <Link to="/party" className="underline">
+                    Party screen
+                </Link>
+                ; an invite you receive shows up here.
             </p>
         )
 

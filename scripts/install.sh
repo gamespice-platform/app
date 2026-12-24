@@ -84,8 +84,10 @@ detect_arch() {
     m="${GS_UNAME_M:-$(uname -m)}"
     case "$m" in
         x86_64|amd64) ARCH=x86_64; ASSET_ARCH=amd64 ;;
-        aarch64|arm64) ARCH=aarch64; ASSET_ARCH=aarch64 ;;
-        *) die "no AppImage is published for $m. GameSpice App builds exist for x86_64 and aarch64 Linux only (macOS and Windows have their own downloads)." ;;
+        # Releases carry no ARM build; only a local GS_APPIMAGE can be installed.
+        aarch64|arm64) ARCH=aarch64; ASSET_ARCH=aarch64
+            [ -n "$APPIMAGE_SRC" ] || die "no AppImage is published for $m. GameSpice App releases are built for x86_64 Linux only (set GS_APPIMAGE to install one you built yourself)." ;;
+        *) die "no AppImage is published for $m. GameSpice App releases are built for x86_64 Linux only (macOS and Windows have their own downloads)." ;;
     esac
 }
 

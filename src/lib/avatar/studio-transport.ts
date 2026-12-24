@@ -5,15 +5,14 @@
  */
 import type { StudioTransportT } from '@modcommunity/shared/avatar'
 
-import { statusOf } from '~/lib/avatar/studio-data'
-import { messageOf } from '~/lib/ipc'
+import { avatarError, statusOf } from '~/lib/avatar/studio-data'
 import { ipc } from '~/lib/ipc/commands'
 
 async function answer(run: () => ReturnType<StudioTransportT['get']>) {
     try {
         return await run()
     } catch (err) {
-        return { ok: false as const, status: statusOf(err), message: messageOf(err) }
+        return { ok: false as const, status: statusOf(err), message: avatarError(err) }
     }
 }
 
