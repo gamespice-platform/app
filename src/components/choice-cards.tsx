@@ -22,6 +22,8 @@ export default function ChoiceCards<T extends string>({
         <fieldset className="flex flex-col gap-1.5">
             <legend className="gs-eyebrow mb-1.5">{label}</legend>
 
+            {hint && <p className="text-[11px] text-muted">{hint}</p>}
+
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {options.map((option) => {
                     const on = option.value === value
