@@ -4,6 +4,7 @@ import type { ChatMessageT, ChatThreadT } from '~/lib/api/chat-schemas'
 import {
     chatRows,
     lineState,
+    newestIncoming,
     postBlockReason,
     rateLimitWait,
     sendable,
@@ -148,3 +149,21 @@ describe('rateLimitWait', () => {
         expect(rateLimitWait('Not found')).toBeNull()
     })
 })
+
+describe('newestIncoming', () => {
+    it('is the newest line somebody else wrote', () => {
+        expect(
+            newestIncoming([
+                { id: '10', mine: false },
+                { id: '9', mine: false },
+                { id: '11', mine: true },
+            ])
+        ).toBe('10')
+    })
+
+    it('is null when every line is yours', () => {
+        expect(newestIncoming([{ id: '1', mine: true }])).toBeNull()
+        expect(newestIncoming([])).toBeNull()
+    })
+})
+

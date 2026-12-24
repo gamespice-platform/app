@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { chatApi } from '~/lib/api/chat'
 import type {
@@ -9,6 +9,7 @@ import type {
 } from '~/lib/api/chat-schemas'
 import { compareIds, mergeById } from '~/lib/hooks/poll'
 import { usePoll, type PollStateT } from '~/lib/hooks/use-poll'
+import { newestIncoming } from './chat-logic'
 import { CHAT_ACTIVE_POLL_MS, CHAT_BADGE_POLL_MS } from './poll-intervals'
 
 /** Unread messages across every thread, for the badge. */
@@ -100,6 +101,7 @@ export function useChatConversation(chatId: string | null): ChatConversationT {
     const mine = slot.chatId === chatId
     const held = mine ? slot.held : EMPTY
     const cursor = mine ? slot.cursor : undefined
+    const readRef = useRef('')
 
     const poll = usePoll(() => chatApi.history(chatId ?? ''), {
         intervalMs: CHAT_ACTIVE_POLL_MS,
@@ -108,8 +110,21 @@ export function useChatConversation(chatId: string | null): ChatConversationT {
         onData: (page) => {
             setSlot((cur) => foldChat(chatId, cur, page.items, page.nextCursor, true))
 
-            if (chatId && page.items.some((m) => !m.mine))
-                void chatApi.read(chatId).catch(() => undefined)
+            if (!chatId) return
+
+            const newest = newestIncoming(page.items)
+
+            if (newest === null) return
+
+            // Once per new message, not once per poll.
+            const mark = `${chatId}:${newest}`
+
+            if (readRef.current === mark) return
+
+            readRef.current = mark
+            void chatApi.read(chatId).catch(() => {
+                readRef.current = ''
+            })
         },
     })
 

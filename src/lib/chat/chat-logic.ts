@@ -1,3 +1,4 @@
+import { compareIds } from '~/lib/hooks/poll'
 import type {
     ChatMessageT,
     ChatThreadT,
@@ -191,4 +192,17 @@ export function clockTime(iso: string): string {
     return Number.isNaN(t)
         ? ''
         : new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+}
+
+/** The id of the newest line somebody else wrote, or null when all are yours. */
+export function newestIncoming(
+    items: readonly Pick<ChatMessageT, 'id' | 'mine'>[]
+): string | null {
+    let newest: string | null = null
+
+    for (const m of items) {
+        if (!m.mine && (newest === null || compareIds(m.id, newest) > 0)) newest = m.id
+    }
+
+    return newest
 }

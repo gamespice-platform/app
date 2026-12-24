@@ -141,6 +141,9 @@ export function usePoll<T>(
 
         runRef.current = async () => {
             clearTimeout(timer)
+            // A poll already on its way was asked before whatever the caller
+            // just changed (a sent message), so it is waited for, not reused.
+            await inFlight
             inFlight ??= run().finally(() => {
                 inFlight = undefined
             })
