@@ -384,6 +384,43 @@ impl Registry {
         }
     }
 
+    /// Whether a folder may be offered for approval at all. Returns it
+    /// canonicalised.
+    ///
+    /// The webview names the folder, so a script in it can name any one. The
+    /// folders that matter are the ones this app fills with other people's
+    /// files (downloads, staging, stores, sandboxes, game folders): a mod
+    /// archive can carry a `plugin.json`, and it must not be one call away
+    /// from installed. A folder that CONTAINS one of those (a filesystem root,
+    /// the home directory) is refused for the same reason. The registry's own
+    /// plugin directory is allowed, so an installed bundle can be re-approved.
+    pub fn check_source(&self, dir: &Path, content_dirs: &[PathBuf]) -> AppResult<PathBuf> {
+        let canonical = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+
+        let source = std::fs::canonicalize(dir)
+            .ok()
+            .filter(|p| p.is_dir())
+            .ok_or_else(|| AppError::invalid("That is not a folder."))?;
+
+        let own = canonical(&self.plugins_dir);
+
+        if source != own && source.starts_with(&own) {
+            return Ok(source);
+        }
+
+        for content in content_dirs.iter().filter(|p| p.is_absolute()) {
+            let content = canonical(content);
+
+            if source.starts_with(&content) || content.starts_with(&source) {
+                return Err(AppError::jail(
+                    "Plugins cannot be added from a downloads, mod, game or app folder. Move the plugin folder somewhere of your own first.",
+                ));
+            }
+        }
+
+        Ok(source)
+    }
+
     /// Read and validate a bundle without installing it, for the consent
     /// dialog. Nothing is written and nothing becomes runnable.
     pub fn inspect(&self, dir: &Path) -> AppResult<(Manifest, Vec<String>, SignatureState)> {
@@ -423,7 +460,19 @@ impl Registry {
 
         let dest = self.plugins_dir.join(&manifest.id);
 
-        if source_dir != dest {
+        // Canonical on both sides: `check_source` returns a resolved path, and
+        // comparing it with an unresolved `dest` would delete the very folder
+        // about to be copied.
+        let canonical = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+        let (from, into) = (canonical(source_dir), canonical(&dest));
+
+        if from != into {
+            if from.starts_with(&into) {
+                return Err(AppError::invalid(
+                    "That folder is inside the installed copy of this plugin.",
+                ));
+            }
+
             if dest.exists() {
                 std::fs::remove_dir_all(&dest)?;
             }
@@ -618,6 +667,29 @@ mod tests {
 
     use crate::plugins::signature::{SIGNATURE_FILE, TRUSTED_KEYS_FILE};
     use ed25519_dalek::{Signer, SigningKey};
+
+    #[test]
+    fn folders_the_app_fills_are_not_plugin_sources() {
+        let root = std::env::temp_dir().join(format!("tmc-plugin-source-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for dir in ["home/dl/mod", "home/mine", "plugins/one"] {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        let registry = Registry::load(root.join("registry.json"), root.join("plugins"));
+        let content = [root.join("home/dl"), PathBuf::from("relative")];
+
+        for refused in ["home/dl/mod", "home/dl", "home", "home/mine/../dl/mod", "absent"] {
+            assert!(
+                registry.check_source(&root.join(refused), &content).is_err(),
+                "{refused}"
+            );
+        }
+        for allowed in ["home/mine", "plugins/one"] {
+            assert!(registry.check_source(&root.join(allowed), &content).is_ok(), "{allowed}");
+        }
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     /// A deterministic publisher. No RNG feature is taken by this crate, and a
     /// fixed key makes a failure reproducible.

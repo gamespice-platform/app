@@ -72,15 +72,11 @@ pub fn run() {
         .init();
 
     /*
-     * `tauri-plugin-dialog` is deliberately NOT registered.
-     *
-     * Its folder picker is the platform's, which on Linux is a GTK file chooser
-     * — themed by whatever desktop the user is running and matching neither the
-     * app nor the other four targets. Folder choosing is `components/
-     * folder-picker` over `commands::fs`, which looks the same everywhere; see
-     * that module's header for what listing directories from the webview costs.
+     * `tauri-plugin-dialog` is for native message boxes raised by Rust: the
+     * webview is granted none of its permissions (`capabilities/`). Folder
+     * choosing stays `components/folder-picker` over `commands::fs`.
      */
-    let builder = tauri::Builder::default();
+    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
 
     /*
      * ONE instance. A second launch (a `gs://` link clicked while the app is

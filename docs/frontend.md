@@ -34,7 +34,7 @@ That decision cascades, and each piece is load-bearing:
 - **Dragging is `data-tauri-drag-region`, never `-webkit-app-region: drag`.** The CSS property is a Chromium extension: it works in WebView2 on Windows and does nothing at all in WebKitGTK or WKWebView.
 - **Resizing is eight fixed strips** calling `startResizeDragging`. With decorations off the window manager no longer offers a grab border, so without them the window cannot be resized at all.
 - **Six `core:window:*` permissions** are in `capabilities/default.json` for exactly this. They act only on the main window and carry no data.
-- **`tauri-plugin-dialog` is deliberately not registered.** Its folder picker is the GTK file chooser on Linux; `components/folder-picker.tsx` replaces it.
+- **`tauri-plugin-dialog` is registered for Rust-side message boxes only** (the console asks before a command that writes). The webview holds no dialog permission; its folder picker is the GTK file chooser on Linux, so `components/folder-picker.tsx` stays.
 - **Native form controls are reset in `app.css`.** A GTK combo box, an Aqua select and a Fluent one are three shapes for one screen — the same mismatch the frame removes, arriving through a different door.
 
 ## Artwork

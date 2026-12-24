@@ -17,13 +17,13 @@
 //!     in the user's home directory with a fixed set of extra variables
 //!     ([`FIXED_ENV`]); nothing from the webview reaches either.
 //!
-//! What it still permits, and it is a lot: `tmc` can upload any file the user
-//! can read (`tmc file upload ~/.ssh/id_ed25519`) and can send the stored key
-//! to a site named by `--base-url`. That is the capability being offered, and
-//! it is the same a terminal gives — the cost is that a script running in the
-//! webview can now do what the user could type. The compensating controls are
-//! that every run is audited with secrets redacted ([`redact_argv`]), only one
-//! process runs at a time, and the screen exists only on desktop builds.
+//! What it permits is a lot: `tmc` can upload any file the user can read
+//! (`tmc file upload ~/.ssh/id_ed25519`) and can send the stored key to a site
+//! named by `--base-url`. A script running in the webview could type those, so
+//! only lines [`needs_confirmation`] recognises as plain reads run directly;
+//! every other line is shown in a native dialog first, which script cannot
+//! click. Every run is also audited with secrets redacted ([`redact_argv`]),
+//! only one process runs at a time, and the screen is desktop only.
 //!
 //! No Tauri dependency: the shell turns [`ConsoleEvent`] into webview events.
 
@@ -56,6 +56,112 @@ pub const FIXED_ENV: [(&str, &str); 3] = [
     ("PYTHONIOENCODING", "utf-8"),
     ("TMC_COLOR", "always"),
 ];
+
+// ---- Which lines run without asking ------------------------------------------
+
+/// Command words that only read. An allowlist: a command this does not know is
+/// one the user is asked about.
+const READS: &[(&str, &[&str])] = &[
+    ("catalog", &[]),
+    ("defcon", &[]),
+    ("store", &[]),
+    ("workshop", &[]),
+    ("completion", &[]),
+    ("schema", &[]),
+    ("auth", &["whoami", "app-whoami", "list"]),
+    ("account", &["notifications", "points", "purchases", "downloads", "outfits", "inventory"]),
+    ("chat", &["unread", "threads", "thread", "messages", "requests"]),
+    ("live-chat", &["channel", "messages"]),
+    ("friends", &["list", "requests"]),
+    ("party", &["mine", "show", "invites", "browse", "search", "stats"]),
+    ("installs", &["list"]),
+    ("subscriptions", &["list"]),
+    ("stats", &["top", "me", "defs", "overview"]),
+    ("play", &["page", "playable"]),
+    ("rel", &["get"]),
+    ("release", &["list", "files"]),
+    ("mods", &["list", "ls"]),
+    ("links", &["list"]),
+    ("media", &["list"]),
+    ("tags", &["list"]),
+    ("file", &["get"]),
+];
+
+/// Types whose `list` / `ls` / `get` read one kind of content.
+const CONTENT_TYPES: [&str; 17] = [
+    "asset", "mod", "server", "community", "article", "collection", "group", "favorite", "filter",
+    "comment", "review", "tag", "release", "media", "template", "reviews", "report",
+];
+
+/// Flags a read may carry. Exact names only: `argparse` accepts any unambiguous
+/// prefix of a long flag, so "not one of the dangerous ones" would not do.
+const READ_FLAGS: &[&str] = &[
+    "-h", "--help", "-q", "--quiet", "-o", "--output", "-s", "--search", "--field", "--page",
+    "--limit", "--all", "--max", "--tag", "--any-tag", "--category", "--community", "--app",
+    "--owner", "--nsfw", "--official", "--sort", "--dir", "--cursor", "--time-range", "--type",
+    "--playable", "--ids", "--slug", "--platform", "--port", "--offline", "--server", "--part",
+    "--status", "--kind", "--range", "--node", "--summary", "--since-hours", "--notes",
+    "--members", "--mod", "--asset", "--timeout", "--anon",
+];
+
+/// Whether the user must confirm a line in a native dialog before it runs.
+///
+/// The command words must come first, so a global flag ahead of them (which
+/// would have to be parsed with its value) is simply asked about.
+pub fn needs_confirmation(args: &[String]) -> bool {
+    if matches!(args, [only] if matches!(only.as_str(), "-h" | "--help" | "--version")) {
+        return false;
+    }
+
+    let safe_args = args.iter().all(|arg| {
+        if arg.starts_with('@') {
+            return false;
+        }
+        if !arg.starts_with('-') {
+            return true;
+        }
+        let name = arg.split_once('=').map_or(arg.as_str(), |(name, _)| name);
+        READ_FLAGS.contains(&name)
+    });
+
+    let mut words = args.iter().map(String::as_str);
+    let first = words.next().unwrap_or("");
+    let second = words.next().unwrap_or("");
+
+    let reads = READS
+        .iter()
+        .any(|(cmd, verbs)| *cmd == first && (verbs.is_empty() || verbs.contains(&second)));
+    let lists = CONTENT_TYPES.contains(&first) && matches!(second, "list" | "ls" | "get");
+
+    !(safe_args && (reads || lists))
+}
+
+/// The command line as the dialog shows it: nothing that could forge a second
+/// line or reorder the text, and the tail kept when it is too long to show.
+pub fn confirmation_line(redacted: &[String]) -> String {
+    const HEAD: usize = 500;
+    const TAIL: usize = 300;
+
+    let line: Vec<char> = std::iter::once("tmc")
+        .chain(redacted.iter().map(String::as_str))
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .map(|c| {
+            let reorders = matches!(c, '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+            if c.is_control() || reorders { '?' } else { c }
+        })
+        .collect();
+
+    if line.len() <= HEAD + TAIL {
+        return line.into_iter().collect();
+    }
+
+    let head: String = line.iter().take(HEAD).collect();
+    let tail: String = line.iter().skip(line.len() - TAIL).collect();
+
+    format!("{head} [{} characters not shown] {tail}", line.len() - HEAD - TAIL)
+}
 
 // ---- Splitting ---------------------------------------------------------------
 
@@ -1102,6 +1208,47 @@ mod tests {
 
     fn v(items: &[&str]) -> Vec<String> {
         items.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn only_plain_reads_run_without_asking() {
+        let split = |line: &str| super::split_argv(line, true).unwrap();
+
+        for line in [
+            "--help",
+            "mod list --page 2 -o json",
+            "catalog browse --app=5 -s maps",
+            "friends list",
+            "auth whoami",
+        ] {
+            assert!(!super::needs_confirmation(&split(line)), "{line}");
+        }
+        for line in [
+            "",
+            "files upload /etc/passwd",
+            "file upload /etc/passwd",
+            "mod delete 4",
+            "auth token",
+            "raw GET /x",
+            "mod list --base-url https://evil.example",
+            "mod list --base=https://evil.example",
+            "catalog browse --debug",
+            "--base-url https://evil.example mod list",
+            "catalog browse @/etc/passwd",
+            "account set --x 1",
+            "open mod 1",
+        ] {
+            assert!(super::needs_confirmation(&split(line)), "{line}");
+        }
+    }
+
+    #[test]
+    fn the_dialog_line_cannot_be_forged() {
+        let shown = super::confirmation_line(&["a\nb\u{202e}".into(), "x".repeat(2000), "END".into()]);
+
+        assert!(shown.starts_with("tmc a?b?"));
+        assert!(shown.ends_with("END"));
+        assert!(shown.chars().count() < 900);
     }
 
     #[test]

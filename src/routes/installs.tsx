@@ -19,6 +19,7 @@ import { useLibrary } from '~/lib/library/provider'
 import { InstallSchema, type InstallT } from '~/lib/api/contract'
 import { appLabel } from '~/lib/api/labels'
 import { GameIcon } from '~/components/game-icon'
+import { Button } from '@modcommunity/shared'
 import Select from '~/components/select'
 import { EmptyState, SignInPrompt } from '~/components/states'
 import { LaunchDialog } from '~/components/launch-dialog'
@@ -53,6 +54,7 @@ function InstallCard({
     onLaunch: (install: InstallT) => void
 }) {
     const [busy, setBusy] = useState(false)
+    const [confirmingDelete, setConfirmingDelete] = useState(false)
     const [launchable, setLaunchable] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
@@ -120,12 +122,7 @@ function InstallCard({
         )
 
     const remove = async () => {
-        if (
-            !window.confirm(
-                `Delete “${install.name}”? The definition is removed from your account. Files already on this machine are left alone.`
-            )
-        )
-            return
+        setConfirmingDelete(false)
 
         await attempt(() => api.installDelete(install.id).then(() => undefined))
     }
@@ -196,7 +193,7 @@ function InstallCard({
                     <button
                         type="button"
                         disabled={busy}
-                        onClick={() => void remove()}
+                        onClick={() => setConfirmingDelete(true)}
                         aria-label="Delete install"
                         className="rounded-lg border border-border p-2 text-muted hover:text-danger disabled:opacity-50"
                     >
@@ -204,6 +201,30 @@ function InstallCard({
                     </button>
                 </div>
             </div>
+
+            {confirmingDelete && (
+                <div
+                    role="alertdialog"
+                    aria-label="Delete install"
+                    className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-danger p-2 text-xs"
+                >
+                    <p className="min-w-0 flex-1 basis-48">
+                        Delete “{install.name}”? The definition is removed from
+                        your account. Files already on this machine are left
+                        alone.
+                    </p>
+                    <Button
+                        btnType="danger"
+                        disabled={busy}
+                        onClick={() => void remove()}
+                    >
+                        Delete
+                    </Button>
+                    <Button onClick={() => setConfirmingDelete(false)}>
+                        Cancel
+                    </Button>
+                </div>
+            )}
 
             <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
                 <div className="min-w-0">

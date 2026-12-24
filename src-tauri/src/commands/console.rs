@@ -102,6 +102,24 @@ pub async fn console_probe(state: State<'_, AppState>) -> AppResult<ConsoleProbe
     .map_err(|e| AppError::internal(format!("console probe failed: {e}")))
 }
 
+/// Ask in a window the webview cannot reach. Called from an async command, so
+/// blocking here does not block the thread that draws the dialog.
+fn confirm(app: &AppHandle, line: &str) -> bool {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+
+    app.dialog()
+        .message(format!(
+            "This command can change your account or your files, or send your sign-in elsewhere. Run it only if you typed it.\n\n{line}"
+        ))
+        .title("Run this console command?")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            "Run".into(),
+            "Cancel".into(),
+        ))
+        .blocking_show()
+}
+
 #[tauri::command]
 pub async fn console_run(
     app: AppHandle,
@@ -123,6 +141,16 @@ pub async fn console_run(
             "The tmc command-line tool was not found. This build of the app does not include it; install it with pip (pip install tmc-cli), then reopen this screen.",
         ));
     };
+
+    if console::needs_confirmation(&args) {
+        if state.console.running().is_some() {
+            return Err(AppError::invalid("A command is already running."));
+        }
+
+        if !confirm(&app, &console::confirmation_line(&redacted)) {
+            return Err(AppError::invalid("Cancelled. Nothing was run."));
+        }
+    }
 
     // Signed in as the app's own user, unless the line or the user's own
     // environment says otherwise; see `console::app_session_env`.

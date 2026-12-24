@@ -56,14 +56,34 @@ fn kinds_of(manifest: &tmc_core::plugins::manifest::Manifest) -> Vec<String> {
     kinds
 }
 
+/// The folders this app fills with files somebody else wrote.
+fn content_dirs(state: &AppState) -> Vec<PathBuf> {
+    let settings = state.settings.get();
+    let mut dirs = vec![
+        state.paths.data.clone(),
+        state.paths.logs.clone(),
+        state.paths.cache.clone(),
+        state.paths.staging_dir(),
+        state.paths.backup_dir(),
+        state.paths.local_mods_dir(),
+    ];
+
+    dirs.extend(settings.download_dir.iter().map(PathBuf::from));
+    dirs.extend(settings.game_dirs.values().map(PathBuf::from));
+
+    if let Ok(stores) = state.library.store_list() {
+        dirs.extend(stores.into_iter().map(|store| PathBuf::from(store.path)));
+    }
+
+    dirs
+}
+
 /// Read a bundle the user picked, without installing it.
 #[tauri::command]
 pub fn plugin_inspect(state: State<'_, AppState>, dir: String) -> AppResult<PluginPreview> {
-    let path = PathBuf::from(&dir);
-
-    if !path.is_dir() {
-        return Err(AppError::invalid("That is not a folder."));
-    }
+    let path = state
+        .plugins
+        .check_source(&PathBuf::from(&dir), &content_dirs(&state))?;
 
     let (manifest, permissions, signature) = state.plugins.inspect(&path)?;
 
@@ -132,7 +152,9 @@ pub fn plugin_approve(
     dir: String,
     fingerprint: String,
 ) -> AppResult<PluginRecord> {
-    let path = PathBuf::from(&dir);
+    let path = state
+        .plugins
+        .check_source(&PathBuf::from(&dir), &content_dirs(&state))?;
     let (manifest, _, _) = state.plugins.inspect(&path)?;
 
     let record = state.plugins.approve(&manifest, &path, &fingerprint)?;
