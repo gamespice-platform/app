@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
+import { PageHeader } from '~/components/page'
 import { EmptyState, LoadError } from '~/components/states'
 import {
     BTN_DANGER,
@@ -46,13 +47,17 @@ export default function PartyBrowseRoute() {
     const unique = rows.filter((r) => !seen.has(r.id) && seen.add(r.id))
 
     return (
-        <div className="flex flex-col gap-4 p-3">
-            <div className="flex items-center justify-between gap-2">
-                <h1 className="gs-title">Find a party</h1>
-                <Link to="/party" className={BTN_GHOST}>
-                    Your party
-                </Link>
-            </div>
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 sm:p-4">
+            <PageHeader
+                eyebrow="Social"
+                title="Find a party"
+                lede="Open parties you can join, and matchmaking for the one you are in."
+                actions={
+                    <Link to="/party" className={BTN_GHOST}>
+                        Your party
+                    </Link>
+                }
+            />
 
             {status === 'signedIn' && <SearchPanel />}
 

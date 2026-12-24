@@ -19,7 +19,7 @@ export default function SavedLooks({
     onApplied,
 }: {
     adapter: Pick<StudioAdapterT, 'loadLook' | 'saveLook'>
-    onApplied: () => void
+    onApplied: (look: SavedLookT['look']) => void
 }) {
     const [looks, setLooks] = useState(readLooks)
     const [compared, setCompared] = useState<number[]>([])
@@ -53,8 +53,8 @@ export default function SavedLooks({
 
         if (!result.ok) return setNote(result.message)
 
-        setNote(`Wearing ${saved.name}.`)
-        onApplied()
+        setNote(`Wearing ${saved.name}. Undo brings back what you had.`)
+        onApplied(result.data)
     }
 
     const needle = query.trim().toLowerCase()

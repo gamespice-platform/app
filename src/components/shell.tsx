@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { FiChevronRight, FiSearch, FiUser } from 'react-icons/fi'
 
@@ -140,6 +140,8 @@ function RailItem({
                     <>
                         <NavLink
                             to={node.to}
+                            // "Find a party" lives under /party; only one of the two is current.
+                            end={node.id === 'party'}
                             className={`${rowBase} ${tone} flex-1`}
                         >
                             {label}
@@ -237,8 +239,17 @@ function Rail({ pathname }: { pathname: string }) {
             return next
         })
 
+    // On a short window the active item can sit below the fold of the rail.
+    const rail = useRef<HTMLDivElement>(null)
+
+    useEffect(() => {
+        rail.current
+            ?.querySelector('[aria-current="page"]')
+            ?.scrollIntoView?.({ block: 'nearest' })
+    }, [pathname, open])
+
     return (
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 text-sm">
+        <div ref={rail} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 text-sm">
             {RAIL_SECTIONS.map((section) => (
                 <div key={section.label} className="flex flex-col gap-0.5">
                     <p className="gs-eyebrow px-3 pb-1">{section.label}</p>
@@ -378,7 +389,8 @@ export default function Shell() {
                     >
                         <div
                             key={pathname.split('/')[1]}
-                            className="gs-fade min-h-full"
+                            // Messages fills the window and scrolls inside its own panels.
+                            className={`gs-fade ${pathname.startsWith('/messages') ? 'h-full' : 'min-h-full'}`}
                         >
                             <Outlet />
                         </div>

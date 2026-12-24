@@ -747,6 +747,13 @@ pub async fn deploy_sandbox(
 
     let target = target_dir(sandbox, ctx.settings, is_isolated(ctx.plugins, sandbox))?;
 
+    // Held to the end: a dry run changes nothing, so it may run beside anything.
+    let _folder = if dry_run {
+        None
+    } else {
+        Some(db.claim_folder(&target)?)
+    };
+
     /*
      * The game's own rules, when it has a `sandbox.json`. A game declaring
      * kernel anti-cheat, or simply not supporting a mechanism, is refused HERE
@@ -1049,6 +1056,7 @@ pub fn purge_sandbox(
     ctx: &SandboxCtx<'_>,
 ) -> AppResult<PurgeReport> {
     let target = target_dir(sandbox, ctx.settings, is_isolated(ctx.plugins, sandbox))?;
+    let _folder = db.claim_folder(&target)?;
     let previous = db.sandbox_ledger(sandbox.id)?;
 
     let mut report = deploy::purge(&target, &previous);

@@ -422,9 +422,12 @@ pub fn deploy(req: &DeployRequest<'_>) -> AppResult<DeployReport> {
     report.removed = purged.removed;
     report.restored = purged.restored;
     report.errors.extend(purged.errors);
+    // A file the user changed keeps its row: it names the original set aside
+    // for it, and is left alone until they delete it.
     report.ledger = still_placed(&stale, &purged.failed);
+    report.ledger.extend(still_placed(&stale, &purged.kept));
 
-    for path in purged.kept {
+    for path in &purged.kept {
         report.warnings.push(format!(
             "{path} was changed since it was deployed and has been left alone."
         ));
@@ -441,7 +444,7 @@ pub fn deploy(req: &DeployRequest<'_>) -> AppResult<DeployReport> {
 
         // Not undone yet, and already reported. Placing over it would move our
         // own file into the backup store as if it were the game's.
-        if purged.failed.contains(rel) {
+        if purged.failed.contains(rel) || purged.kept.contains(rel) {
             continue;
         }
 
@@ -558,6 +561,9 @@ fn deploy_virtual(
     report.restored = purged.restored;
     report.errors.extend(purged.errors);
     report.ledger = still_placed(req.previous, &purged.failed);
+    report
+        .ledger
+        .extend(still_placed(req.previous, &purged.kept));
 
     for path in purged.kept {
         report.warnings.push(format!(
@@ -908,6 +914,40 @@ mod tests {
             "stock",
             "the game's own file must come back"
         );
+    }
+
+    /// The row is the only record of where the stock file went.
+    #[test]
+    fn a_file_the_user_changed_stays_in_the_ledger_and_in_place() {
+        let fx = fixture();
+        let at = fx.game.join("mods/a.jar");
+
+        std::fs::create_dir_all(fx.game.join("mods")).expect("mkdir");
+        std::fs::write(&at, b"stock").expect("write");
+
+        let mods = vec![stage(&fx, "mod-a", "mods/a.jar", "modded")];
+        let first = deploy(&request(&fx, Strategy::Direct, &mods, &[])).expect("deploy");
+
+        // Replaced rather than rewritten: a link shares the staged bytes.
+        std::fs::remove_file(&at).expect("remove");
+        std::fs::write(&at, b"edited by the user").expect("write");
+
+        let second =
+            deploy(&request(&fx, Strategy::Direct, &mods, &first.ledger)).expect("deploy");
+
+        assert_eq!(second.ledger.len(), 1);
+        assert_eq!(second.ledger[0].backup, first.ledger[0].backup);
+        assert_eq!(second.backed_up, 0);
+        assert_eq!(
+            std::fs::read_to_string(&at).expect("read"),
+            "edited by the user"
+        );
+
+        // Deleting the edit hands the stock file back.
+        std::fs::remove_file(&at).expect("remove");
+        purge(&fx.game, &second.ledger);
+
+        assert_eq!(std::fs::read_to_string(&at).expect("read"), "stock");
     }
 
     /// The property that makes reordering a 500-mod list usable: a second

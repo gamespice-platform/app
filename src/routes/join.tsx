@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { FiAlertTriangle, FiServer, FiUsers } from 'react-icons/fi'
 
+import { PageHeader } from '~/components/page'
 import { api } from '~/lib/api/client'
 import { GameIcon } from '~/components/game-icon'
 import { LiveLatency } from '~/components/server-live'
@@ -73,22 +74,22 @@ export default function JoinRoute() {
 
     if (!host)
         return (
-            <Notice>
-                That link did not name a server address.
-                <Link to="/browse/server" className="ml-1 underline">
-                    Browse servers
-                </Link>
-            </Notice>
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 sm:p-4">
+                <PageHeader eyebrow="Servers" title="Join a server" />
+                <Notice>
+                    That link did not name a server address.
+                    <Link to="/browse/server" className="ml-1 underline">
+                        Browse servers
+                    </Link>
+                </Notice>
+            </div>
         )
 
     const servers = lookup.data?.servers ?? []
 
     return (
-        <div className="flex flex-col gap-3 p-3">
-            <header className="flex flex-col gap-1">
-                <h1 className="text-sm font-semibold">Join a server</h1>
-                <p className="selectable text-xs text-muted">{address}</p>
-            </header>
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 sm:p-4">
+            <PageHeader eyebrow="Servers" title="Join a server" lede={<span className="selectable">{address}</span>} />
 
             {lookup.isPending && <Notice>Looking that address up&hellip;</Notice>}
 
@@ -144,7 +145,7 @@ function Notice({
 }) {
     return (
         <div
-            className={`rounded-xl border p-6 text-center text-sm ${
+            className={`rounded-xl border p-8 text-center text-sm ${
                 danger
                     ? 'border-danger/40 bg-danger/10 text-danger'
                     : 'border-border text-muted'

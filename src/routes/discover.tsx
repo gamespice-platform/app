@@ -1,3 +1,4 @@
+import { PageHeader } from '~/components/page'
 import SectionCards from '~/components/section-cards'
 import { DISCOVER } from '~/lib/nav'
 
@@ -12,12 +13,7 @@ import { DISCOVER } from '~/lib/nav'
 export default function DiscoverRoute() {
     return (
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 md:p-6">
-            <header>
-                <h1 className="gs-title">Discover</h1>
-                <p className="text-sm text-muted">
-                    Browse what GameSpice hosts.
-                </p>
-            </header>
+            <PageHeader eyebrow="Explore" title="Discover" lede="Browse what GameSpice hosts." />
 
             <SectionCards node={DISCOVER} />
         </div>

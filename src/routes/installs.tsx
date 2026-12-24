@@ -11,6 +11,7 @@ import {
     FiX,
 } from 'react-icons/fi'
 
+import { PageHeader } from '~/components/page'
 import { api } from '~/lib/api/client'
 import { ipc } from '~/lib/ipc/commands'
 import { messageOf } from '~/lib/ipc'
@@ -621,17 +622,13 @@ export default function InstallsRoute() {
     }
 
     return (
-        <div className="flex flex-col gap-3 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <h1 className="text-base font-semibold">Installs</h1>
-                    <p className="text-xs text-muted">
-                        Sandboxes for a game — each with its own mods and launch
-                        settings.
-                    </p>
-                </div>
-
-                <div className="flex items-center gap-1">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 sm:p-4">
+            <PageHeader
+                eyebrow="Library"
+                title="Installs"
+                lede="Sandboxes for a game, each with its own mods and launch settings."
+                actions={
+                <>
                     <button
                         type="button"
                         disabled={loading}
@@ -655,8 +652,9 @@ export default function InstallsRoute() {
                         <FiPlus className="h-3.5 w-3.5" />
                         New install
                     </button>
-                </div>
-            </div>
+                </>
+                }
+            />
 
             {error ? (
                 <p className="flex items-start gap-2 rounded-lg border border-danger/40 bg-danger/10 p-2 text-xs text-danger">

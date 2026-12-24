@@ -22,6 +22,7 @@ import { canonicalSlug, isPlatformSlug } from '~/lib/gamespice/games'
 import { useGameBySlug } from '~/lib/gamespice/use-game'
 import { messageOf } from '~/lib/ipc'
 import { ipc } from '~/lib/ipc/commands'
+import { PageHeader, Segmented } from '~/components/page'
 import { PageSkeleton } from '~/components/skeleton'
 import { useStudioShelf } from '~/lib/avatar/use-shelf'
 
@@ -67,10 +68,16 @@ function useHost(
 function Frame({
     appId,
     back,
+    title,
+    lede,
+    controls,
     children,
 }: {
     appId: number | null
     back: string
+    title: string
+    lede: string
+    controls?: ReactNode
     children: (base: string) => ReactNode
 }) {
     const { status, signIn } = useAuth()
@@ -81,27 +88,36 @@ function Frame({
 
     if (status !== 'signedIn') {
         return (
-            <div className="flex flex-col items-start gap-3 p-4">
-                <p className="text-sm text-muted">Sign in to edit your avatar.</p>
-                <button
-                    type="button"
-                    className={BTN_PRIMARY}
-                    onClick={() => void signIn()}
-                >
-                    Sign in
-                </button>
+            <div className="flex flex-col gap-4 p-3 sm:p-4">
+                <PageHeader eyebrow="Avatar" title={title} lede={lede} />
+                <div className="gs-panel p-8 text-center">
+                    <p className="text-sm text-muted">Sign in to edit your avatar.</p>
+                    <button
+                        type="button"
+                        className={`${BTN_PRIMARY} mt-3`}
+                        onClick={() => void signIn()}
+                    >
+                        Sign in
+                    </button>
+                </div>
             </div>
         )
     }
 
     return (
-        <div className="avatar-studio p-3">
-            <Link
-                to={back}
-                className="mb-3 block text-xs text-muted hover:text-foreground"
+        <div className="avatar-studio flex flex-col gap-4 p-3 sm:p-4">
+            <PageHeader
+                eyebrow="Avatar"
+                title={title}
+                lede={lede}
+                actions={
+                    <Link to={back} className={BTN_GHOST}>
+                        Back
+                    </Link>
+                }
             >
-                Back
-            </Link>
+                {controls}
+            </PageHeader>
             <AvatarStudioHost host={host}>
                 {children(new URL(env.base).origin)}
             </AvatarStudioHost>
@@ -110,8 +126,8 @@ function Frame({
 }
 
 const MEMBER_VIEWS = [
-    { key: 'studio', label: 'Studio' },
-    { key: 'profile', label: 'Profile figure and outfits' },
+    { value: 'studio', label: 'Studio' },
+    { value: 'profile', label: 'Profile figure and outfits' },
 ] as const
 
 /**
@@ -122,25 +138,16 @@ export function MemberAvatarPage() {
     const [view, setView] = useState<'studio' | 'profile'>('studio')
 
     return (
-        <Frame appId={null} back="/me">
-            {(base) => (
-                <>
-                    <div role="group" aria-label="Editor" className="mb-4 flex flex-wrap gap-2">
-                        {MEMBER_VIEWS.map((v) => (
-                            <button
-                                key={v.key}
-                                type="button"
-                                aria-pressed={view === v.key}
-                                className={view === v.key ? BTN_PRIMARY : BTN_GHOST}
-                                onClick={() => setView(v.key)}
-                            >
-                                {v.label}
-                            </button>
-                        ))}
-                    </div>
-                    {view === 'studio' ? <LookStudio /> : <MemberBody base={base} />}
-                </>
-            )}
+        <Frame
+            appId={null}
+            back="/me"
+            title="Your avatar"
+            lede="The look games draw, and your profile figure, wearables, emotes and outfits."
+            controls={
+                <Segmented label="Editor" value={view} options={MEMBER_VIEWS} onChange={setView} />
+            }
+        >
+            {(base) => (view === 'studio' ? <LookStudio /> : <MemberBody base={base} />)}
         </Frame>
     )
 }
@@ -151,11 +158,12 @@ function MemberBody({ base }: { base: string }) {
         queryFn: () => loadMemberStudio(base),
         staleTime: 0,
     })
+    const shelf = useStudioShelf('profile')
 
     if (q.isPending) return <PageSkeleton />
     if (q.error) return <Note>{messageOf(q.error)}</Note>
 
-    return <AvatarEditor {...q.data} />
+    return <AvatarEditor {...q.data} shelf={shelf} />
 }
 
 /** `/games/:slug/avatar`: the avatar, wearables and emotes in one game. */
@@ -172,7 +180,12 @@ export function GameAvatarPage() {
     const appId = game.data.id
 
     return (
-        <Frame appId={appId} back={`/games/${slug}`}>
+        <Frame
+            appId={appId}
+            back={`/games/${slug}`}
+            title={`${game.data.name} avatar`}
+            lede="Your avatar, wearables and emotes in this game."
+        >
             {(base) => <GameBody appId={appId} base={base} />}
         </Frame>
     )

@@ -1,5 +1,15 @@
 The GameSpice App's releases, newest first. A version here is the one in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`; the release workflow refuses a tag that disagrees with `tauri.conf.json`.
 
+## 0.6.0
+
+- New: a redesigned app. A grouped sidebar with a quick jump (Ctrl K), and the same page layout on every screen.
+- New: the avatar editors were rebuilt, with a Studio, saved looks, favourites and compare. Items you do not own link to the store on the website.
+- Fixed: two sandboxes that share a game folder could change it at once. A file you changed yourself now stays in place and stays tracked.
+- Fixed: wearing a saved look no longer discards unsaved avatar edits.
+- Fixed: security hardening of archive extraction, file paths, downloads, plugin folders and console commands, and crates updated for published advisories.
+- Fixed: screens load on first open and file-heavy work no longer blocks the window.
+- Fixed: your party stats showed an error, and Messages now fills the window.
+
 ## 0.5.28
 
 - Fixed: on Android, Play with no server opened the game's listing page instead of the game. It now opens GameSpice's solo player for that game and starts it on arrival.

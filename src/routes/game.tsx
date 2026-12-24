@@ -77,13 +77,13 @@ export default function GameRoute() {
                 All games
             </Link>
 
-            <header className="flex flex-wrap items-start gap-3">
+            <header className="gs-panel flex flex-wrap items-start gap-3 p-4 sm:p-5">
                 <GameIcon
                     app={{ id: app.id, name: app.name, icon: app.images.icon }}
                     size="lg"
                 />
                 <div className="min-w-0 flex-1">
-                    <h1 className="text-xl font-bold">{app.name}</h1>
+                    <h1 className="gs-title">{app.name}</h1>
                     {app.engine && (
                         <p className="text-xs text-muted">
                             Built on {app.engine.name}
@@ -119,7 +119,7 @@ export default function GameRoute() {
                         <button
                             type="button"
                             onClick={() => setTarget({ appId: app.id, app })}
-                            className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-accent-foreground"
+                            className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-sm font-semibold text-accent-foreground"
                         >
                             <FiPlay className="size-3.5" />
                             Play

@@ -185,6 +185,8 @@ pub struct LibraryDb {
     conn: Mutex<Connection>,
     /// Sandboxes whose files are being changed. See [`Self::claim_sandbox`].
     claims: Arc<Mutex<HashSet<i64>>>,
+    /// Game folders being written. See [`Self::claim_folder`].
+    folders: Arc<Mutex<Vec<PathBuf>>>,
     path: PathBuf,
 }
 
@@ -204,7 +206,50 @@ impl Drop for SandboxClaim {
     }
 }
 
+/// Holds one game folder until dropped. See [`LibraryDb::claim_folder`].
+#[must_use = "the folder is released as soon as this is dropped"]
+pub struct FolderClaim {
+    folder: PathBuf,
+    folders: Arc<Mutex<Vec<PathBuf>>>,
+}
+
+impl Drop for FolderClaim {
+    fn drop(&mut self) {
+        let mut held = self.folders.lock().unwrap_or_else(|e| e.into_inner());
+
+        if let Some(at) = held.iter().position(|f| *f == self.folder) {
+            held.swap_remove(at);
+        }
+    }
+}
+
 impl LibraryDb {
+    /// Take a game folder for writing, or refuse when it is being written.
+    ///
+    /// The sandbox claim alone is not enough: two sandboxes of one game share
+    /// its folder, and each would move the other's files into its backups. A
+    /// folder inside a claimed one, or around it, is the same files.
+    pub fn claim_folder(&self, folder: &Path) -> AppResult<FolderClaim> {
+        let folder = std::fs::canonicalize(folder).unwrap_or_else(|_| folder.to_path_buf());
+        let mut held = self.folders.lock().unwrap_or_else(|e| e.into_inner());
+
+        if held
+            .iter()
+            .any(|f| f.starts_with(&folder) || folder.starts_with(f))
+        {
+            return Err(AppError::invalid(
+                "Another sandbox is changing this game folder. Try again in a moment.",
+            ));
+        }
+
+        held.push(folder.clone());
+
+        Ok(FolderClaim {
+            folder,
+            folders: Arc::clone(&self.folders),
+        })
+    }
+
     /// Take a sandbox for a change to its deployed files, or refuse when one
     /// is already under way.
     ///
@@ -261,6 +306,7 @@ impl LibraryDb {
         let db = Self {
             conn: Mutex::new(conn),
             claims: Arc::default(),
+            folders: Arc::default(),
             path,
         };
 
@@ -309,6 +355,7 @@ impl LibraryDb {
         let db = Self {
             conn: Mutex::new(conn),
             claims: Arc::default(),
+            folders: Arc::default(),
             path: PathBuf::from(":memory:"),
         };
 
@@ -1736,6 +1783,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_game_folder_has_one_writer_at_a_time() {
+        let db = LibraryDb::open_memory().expect("db");
+        let game = Path::new("/nowhere/game");
+
+        let held = db.claim_folder(game).expect("free");
+
+        assert!(db.claim_folder(game).is_err());
+        assert!(db.claim_folder(&game.join("mods")).is_err());
+        assert!(db.claim_folder(Path::new("/nowhere")).is_err());
+        assert!(db.claim_folder(Path::new("/nowhere/other")).is_ok());
+
+        drop(held);
+
+        assert!(db.claim_folder(game).is_ok());
+    }
+
+    #[test]
     fn a_sandbox_is_claimed_by_one_change_at_a_time() {
         let db = LibraryDb::open_memory().unwrap();
         let held = db.claim_sandbox(1).unwrap();
@@ -1826,6 +1890,7 @@ mod tests {
         let db = LibraryDb {
             conn: Mutex::new(conn),
             claims: Arc::default(),
+            folders: Arc::default(),
             path: PathBuf::from(":memory:"),
         };
         db.migrate().unwrap();

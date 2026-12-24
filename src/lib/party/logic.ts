@@ -193,13 +193,6 @@ export function clampMinutes(minutes: number, maxMinutes: number): number {
     return maxMinutes > 0 ? Math.min(floor, Math.floor(maxMinutes)) : floor
 }
 
-// -------------------------------------------------------------------- Stats
-
-/** Kills per death; a death-less record is its kills, not infinity. */
-export function kdRatio(kills: number, deaths: number): string {
-    return (deaths > 0 ? kills / deaths : kills).toFixed(2)
-}
-
 /** Appends a browse page, dropping rows already shown (a poll can overlap pages). */
 export function mergePages<T extends { id: string }>(shown: T[], next: T[]): T[] {
     const seen = new Set(shown.map((r) => r.id))

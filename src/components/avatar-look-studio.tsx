@@ -3,11 +3,14 @@ import {
     AvatarStudio,
     AvatarStudioHost,
     CreateApiStudioAdapter,
+    type LookV2T,
     type StudioHostT,
 } from '@modcommunity/shared/avatar'
 
 import { EmptyState, LoadError } from '~/components/states'
 import { appLabel } from '~/lib/api/labels'
+import { useApiEnv } from '~/lib/api/env'
+import { openStore } from '~/lib/avatar/open-store'
 import { writeStudio } from '~/lib/avatar/studio-data'
 import { STUDIO_TRANSPORT } from '~/lib/avatar/studio-transport'
 import { canonicalSlug } from '~/lib/gamespice/games'
@@ -98,18 +101,29 @@ function Studio({
         [defaultAppId]
     )
 
-    // Wearing a saved look remounts the Studio, which reads it on mount.
-    const [revision, setRevision] = useState(0)
+    // A worn saved look is handed to the Studio as an edit, so it never drops
+    // what is unsaved on the stage.
+    const [worn, setWorn] = useState<LookV2T | null>(null)
+    const env = useApiEnv()
+    const store = useMemo(
+        () => ({
+            label: (item: { price?: number | null }) =>
+                item.price ? 'Buy on the website' : 'Get on the website',
+            open: () => void openStore(env, appId.current),
+        }),
+        [env]
+    )
     const shelf = useStudioShelf('studio')
 
     return (
         <>
-            <SavedLooks adapter={adapter} onApplied={() => setRevision((n) => n + 1)} />
+            <SavedLooks adapter={adapter} onApplied={setWorn} />
             <AvatarStudioHost host={host}>
                 <AvatarStudio
-                    key={revision}
                     adapter={adapter}
                     shelf={shelf}
+                    worn={worn}
+                    store={store}
                 />
             </AvatarStudioHost>
         </>

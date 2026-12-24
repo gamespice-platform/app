@@ -1073,6 +1073,9 @@ pub async fn sandbox_install_item(
         .ok_or_else(|| AppError::internal("the library row vanished mid-install"))?;
 
     {
+        // Dropped before the deploy below, which takes its own.
+        let _claim = state.library.claim_sandbox(id)?;
+
         let plugins = state.app_plugins();
         let settings = state.settings.get();
         let roots = state.jail_roots();
@@ -1127,6 +1130,9 @@ pub async fn sandbox_stage(
     id: i64,
     force: Option<bool>,
 ) -> AppResult<Vec<StageOutcome>> {
+    // Staging empties and refills the folders a deploy reads from.
+    let _claim = state.library.claim_sandbox(id)?;
+
     let sandbox = state
         .library
         .sandbox_get(id)?

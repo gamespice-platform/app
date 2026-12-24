@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { FiLogOut, FiPlus, FiSearch, FiUserPlus, FiUsers } from 'react-icons/fi'
+import { FiLogOut, FiPlus, FiSearch, FiUserPlus } from 'react-icons/fi'
 
+import { PageHeader } from '~/components/page'
 import { LiveChat } from '~/components/chat/live-chat'
 import CreatePartyDialog from '~/components/party/create-party-dialog'
 import InviteFriendsDialog from '~/components/party/invite-friends-dialog'
@@ -36,9 +37,9 @@ export default function PartyRoute() {
 
     if (status !== 'signedIn')
         return (
-            <div className="flex flex-col gap-3 p-3">
-                <h1 className="gs-title">Party</h1>
-                <div className="rounded-xl border border-border p-6 text-center">
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 sm:p-4">
+                <PageHeader eyebrow="Social" title="Party" lede="Group up, chat and join servers together." />
+                <div className="gs-panel p-8 text-center">
                     <p className="text-sm text-muted">Sign in to join or start a party.</p>
                     <Link to="/account" className={`${BTN_PRIMARY} mt-3`}>
                         Sign in
@@ -64,13 +65,13 @@ function SignedIn() {
     }
 
     return (
-        <div className="flex flex-col gap-4 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <h1 className="flex items-center gap-2 gs-title">
-                    <FiUsers className="size-4" aria-hidden />
-                    Party
-                </h1>
-                <div className="flex items-center gap-2">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 sm:p-4">
+            <PageHeader
+                eyebrow="Social"
+                title="Party"
+                lede="Group up, chat and join servers together."
+                actions={
+                    <>
                     <Link to="/party/browse" className={BTN_GHOST}>
                         <FiSearch className="size-3.5" aria-hidden />
                         Find a party
@@ -81,8 +82,9 @@ function SignedIn() {
                             Create party
                         </button>
                     )}
-                </div>
-            </div>
+                    </>
+                }
+            />
 
             {inviteFailure && (
                 <p role="alert" className="rounded-lg border border-warning/50 p-2.5 text-xs text-warning">

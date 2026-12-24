@@ -232,12 +232,14 @@ export const PartySearchSchema = z.object({
 })
 export type PartySearchT = z.infer<typeof PartySearchSchema>
 
+/** `party.public.stats.me`, the site's per-member party totals. */
 export const PartyStatsRowSchema = z.object({
-    kills: z.number(),
-    deaths: z.number(),
-    assist: z.number(),
-    score: z.number(),
-    parties: z.number().int(),
+    created: z.number().int(),
+    hosted: z.number().int(),
+    joined: z.number().int(),
+    secondsTotal: z.number(),
+    friendsJoined: z.number().int(),
+    friendsHosted: z.number().int(),
 })
 export type PartyStatsT = z.infer<typeof PartyStatsRowSchema>
 

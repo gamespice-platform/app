@@ -3,10 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { partyApi } from '~/lib/api/party'
 import { isUnavailable } from '~/lib/api/unavailable'
 import { messageOf } from '~/lib/ipc'
-import { kdRatio } from '~/lib/party/logic'
 import { ErrorLine, Panel, UnavailableNote } from './party-ui'
 
-/** The viewer's party totals. A proposed route: says so plainly until the site has it. */
+/** The viewer's party totals; a site without the route is said so plainly. */
 export default function StatsPanel() {
     const stats = useQuery({
         queryKey: ['party', 'stats'],
@@ -29,12 +28,12 @@ export default function StatsPanel() {
             ) : (
                 <dl className="grid grid-cols-3 gap-3 p-3 text-xs sm:grid-cols-6">
                     {[
-                        ['Parties', stats.data.parties],
-                        ['Kills', stats.data.kills],
-                        ['Deaths', stats.data.deaths],
-                        ['Assists', stats.data.assist],
-                        ['Score', stats.data.score],
-                        ['K/D', kdRatio(stats.data.kills, stats.data.deaths)],
+                        ['Created', stats.data.created],
+                        ['Hosted', stats.data.hosted],
+                        ['Joined', stats.data.joined],
+                        ['Hours', (stats.data.secondsTotal / 3600).toFixed(1)],
+                        ['Friends joined', stats.data.friendsJoined],
+                        ['Friends hosted', stats.data.friendsHosted],
                     ].map(([label, value]) => (
                         <div key={label}>
                             <dt className="text-muted">{label}</dt>

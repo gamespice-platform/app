@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { FiGrid, FiHardDrive, FiLayers, FiPackage } from 'react-icons/fi'
 
+import { PageHeader } from '~/components/page'
 import { useAuth } from '~/lib/auth/provider'
 import { useLibrary } from '~/lib/library/provider'
 import LibraryGames from '~/components/library-games'
@@ -115,13 +116,11 @@ export default function LibraryRoute() {
 function Landing() {
     return (
         <>
-            <header>
-                <h1 className="gs-title">Library</h1>
-                <p className="text-xs text-muted">
-                    Every game, and what this device does with it: play,
-                    install, mod and manage.
-                </p>
-            </header>
+            <PageHeader
+                eyebrow="Play"
+                title="Library"
+                lede="Every game, and what this device does with it: play, install, mod and manage."
+            />
 
             <SectionCards node={LIBRARY} extra={[INSTALLS]} />
         </>

@@ -11,7 +11,6 @@ import {
     countdownRemaining,
     invitableFriends,
     joinedMembers,
-    kdRatio,
     memberPowers,
     mergePages,
     moderationRequest,
@@ -152,11 +151,6 @@ describe('misc', () => {
         expect(clampMinutes(1, 60)).toBe(5)
         expect(clampMinutes(500, 60)).toBe(60)
         expect(clampMinutes(500, 0)).toBe(500)
-    })
-
-    it('computes kd without dividing by zero', () => {
-        expect(kdRatio(10, 4)).toBe('2.50')
-        expect(kdRatio(7, 0)).toBe('7.00')
     })
 
     it('merges pages without duplicates', () => {

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { PageHeader, Panel } from '~/components/page'
 import { Skeleton } from '~/components/skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@modcommunity/shared'
@@ -38,34 +39,31 @@ export default function GameSpiceAccountRoute() {
 
     if (!on)
         return (
-            <div className="flex flex-col items-start gap-3 p-4">
-                <h1 className="gs-title">My GameSpice</h1>
-                <p className="text-sm text-muted">
-                    Sign in to see your points and outfits.
-                </p>
-                <Button btnType="primary" onClick={() => void signIn()}>
-                    Sign in
-                </Button>
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 sm:p-4">
+                <PageHeader eyebrow="You" title="My GameSpice" lede="Sign in to see your points and outfits.">
+                    <Button btnType="primary" onClick={() => void signIn()}>
+                        Sign in
+                    </Button>
+                </PageHeader>
             </div>
         )
 
     return (
-        <div className="flex flex-col gap-6 p-4">
-            <header>
-                <h1 className="gs-title">
-                    {user?.name ?? user?.username ?? 'My GameSpice'}
-                </h1>
-                <p className="text-xs text-muted">
-                    <Link to="/settings/account" className="underline">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 sm:p-4">
+            <PageHeader
+                eyebrow="You"
+                title={user?.name ?? user?.username ?? 'My GameSpice'}
+                lede="Your play, points and outfits."
+                actions={
+                    <Link to="/settings/account" className={BTN_GHOST}>
                         Account settings
                     </Link>
-                </p>
-            </header>
+                }
+            />
 
             <StatsStrip />
 
-            <section className="flex flex-col gap-2">
-                <h2 className="text-sm font-semibold">Points</h2>
+            <Panel title="Points">
                 {points.isPending && <Skeleton className="h-16 w-full" />}
                 {points.isError && (
                     <p role="alert" className="text-sm text-danger">
@@ -98,15 +96,16 @@ export default function GameSpiceAccountRoute() {
                         </ul>
                     </>
                 )}
-            </section>
+            </Panel>
 
-            <section className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold">Outfits</h2>
+            <Panel
+                title="Outfits"
+                actions={
                     <Link to="/avatar" className={BTN_GHOST}>
                         Avatar
                     </Link>
-                </div>
+                }
+            >
                 {outfits.isPending && <Skeleton className="h-16 w-full" />}
                 {outfits.isError && (
                     <p role="alert" className="text-sm text-danger">
@@ -131,7 +130,7 @@ export default function GameSpiceAccountRoute() {
                         </li>
                     ))}
                 </ul>
-            </section>
+            </Panel>
         </div>
     )
 }
