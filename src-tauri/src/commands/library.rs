@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use tmc_core::audit;
 use tmc_core::error::{AppError, AppResult};
@@ -29,6 +29,7 @@ use tmc_core::plugins::apps::{AppPluginKind, AppPlugins};
 use tmc_core::plugins::JailRoots;
 use tmc_core::settings::AppSettings;
 
+use crate::commands::settings::protected_dirs;
 use crate::state::AppState;
 
 /// How many sync passes have run this session.
@@ -325,20 +326,21 @@ pub fn library_install_dirs(state: State<'_, AppState>) -> AppResult<Vec<(i64, O
 /// exists at all. Takes a path the user picked in the native folder dialog.
 #[tauri::command]
 pub fn library_set_install_dir(
+    app: AppHandle,
     state: State<'_, AppState>,
     id: i64,
     dir: Option<String>,
 ) -> AppResult<()> {
-    if let Some(dir) = &dir {
-        let path = PathBuf::from(dir);
-
-        // Stored, never executed — but a directory that does not exist would
-        // make every later install fail with a message about the jail
-        // rather than about the setting the user just changed.
-        if !path.is_dir() {
-            return Err(AppError::invalid("That folder does not exist."));
-        }
-    }
+    // This folder becomes the anchor of the path jail for the install, so it
+    // passes the same validator as a global game directory.
+    let dir = match dir {
+        Some(dir) => Some(
+            tmc_core::anchor::validate_root(&dir, &protected_dirs(&app, &state))?
+                .to_string_lossy()
+                .into_owned(),
+        ),
+        None => None,
+    };
 
     state.library.set_install_local_dir(id, dir.as_deref())?;
 

@@ -255,6 +255,7 @@ impl Source {
             ),
             Self::Dir(_) => None,
         };
+        let mut remaining = crate::plugins::steps::MAX_EXTRACT_BYTES;
         for rel in &files {
             let out = dest.join(rel);
             if let Some(parent) = out.parent() {
@@ -268,7 +269,15 @@ impl Source {
                     let mut e = z
                         .by_name(rel)
                         .map_err(|e| AppError::invalid(format!("Bad zip entry: {e}")))?;
-                    std::io::copy(&mut e, &mut std::fs::File::create(&out)?)?;
+                    // Bounded by what was actually written, not by the size
+                    // the entry claims.
+                    let copied = std::io::copy(
+                        &mut (&mut e).take(remaining + 1),
+                        &mut std::fs::File::create(&out)?,
+                    )?;
+                    remaining = remaining.checked_sub(copied).ok_or_else(|| {
+                        AppError::jail("Archive expands to more than the allowed size.")
+                    })?;
                 }
                 _ => {}
             }

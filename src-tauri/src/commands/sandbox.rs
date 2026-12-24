@@ -31,6 +31,7 @@ use tmc_core::library::sandbox::{NewSandbox, Sandbox, SandboxPatch};
 use tmc_core::plugins::apps::SandboxSpec;
 
 use crate::commands::library::LaunchPreview;
+use crate::commands::settings::protected_dirs;
 use crate::state::AppState;
 
 /// A sandbox plus the answers every screen showing one wants.
@@ -248,6 +249,7 @@ pub async fn sandbox_create(
 
 #[tauri::command]
 pub fn sandbox_patch(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     id: i64,
     mut patch: SandboxPatch,
@@ -288,7 +290,7 @@ pub fn sandbox_patch(
      * a different command.
      */
     if let Some(Some(dir)) = &patch.game_dir {
-        let canonical = tmc_core::anchor::validate_root(dir, &protected(&state))?;
+        let canonical = tmc_core::anchor::validate_root(dir, &protected_dirs(&app, &state))?;
 
         patch.game_dir = Some(Some(canonical.to_string_lossy().into_owned()));
 
@@ -1461,20 +1463,4 @@ pub async fn sandbox_auto_update(state: State<'_, AppState>) -> AppResult<AutoUp
 #[tauri::command]
 pub fn sandbox_spec(state: State<'_, AppState>, slug: String) -> Option<SandboxSpec> {
     state.app_plugins().sandbox_spec(&slug).cloned()
-}
-
-/// Directories a game folder must not be, or contain.
-///
-/// The app's own data, logs, cache, plugins, staging and backups. A jail
-/// anchored above any of them would enclose the plugin registry — and a plugin
-/// that can rewrite the registry can grant itself permissions.
-fn protected(state: &AppState) -> Vec<PathBuf> {
-    vec![
-        state.paths.data.clone(),
-        state.paths.logs.clone(),
-        state.paths.cache.clone(),
-        state.paths.plugins.clone(),
-        state.paths.staging_dir(),
-        state.paths.backup_dir(),
-    ]
 }

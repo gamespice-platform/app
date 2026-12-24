@@ -34,6 +34,7 @@ use tmc_core::detect::{DetectReport, DetectedGame};
 use tmc_core::error::{AppError, AppResult};
 use tmc_core::settings::AppSettings;
 
+use crate::commands::settings::protected_dirs;
 use crate::state::AppState;
 
 /// A candidate, plus what applying it would mean.
@@ -116,7 +117,12 @@ fn candidate(game: DetectedGame, app_id: Option<i64>, settings: &AppSettings) ->
 /// naming an app id and a path together is how a mismatched pair ends up
 /// pointing one game's installer at another game's folder.
 #[tauri::command]
-pub fn detect_apply(state: State<'_, AppState>, slug: String, path: String) -> AppResult<()> {
+pub fn detect_apply(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    slug: String,
+    path: String,
+) -> AppResult<()> {
     let app_id = app_id_for(&slug, &state).ok_or_else(|| {
         /*
          * Name the half that is actually missing.
@@ -138,7 +144,7 @@ pub fn detect_apply(state: State<'_, AppState>, slug: String, path: String) -> A
     let (_, stored) =
         state
             .settings
-            .set_game_dir(&app_id.to_string(), Some(&path), &protected(&state))?;
+            .set_game_dir(&app_id.to_string(), Some(&path), &protected_dirs(&app, &state))?;
 
     tmc_core::audit!(
         state.audit,
@@ -249,17 +255,6 @@ async fn learn_app_ids(state: &AppState, slugs: &[String]) {
 /// Are these the same directory, allowing for a symlink or a trailing slash?
 fn same_folder(a: &str, b: &str) -> bool {
     tmc_core::canon::canonicalize_or_keep(a) == tmc_core::canon::canonicalize_or_keep(b)
-}
-
-fn protected(state: &AppState) -> Vec<PathBuf> {
-    vec![
-        state.paths.data.clone(),
-        state.paths.logs.clone(),
-        state.paths.cache.clone(),
-        state.paths.plugins.clone(),
-        state.paths.staging_dir(),
-        state.paths.backup_dir(),
-    ]
 }
 
 // --------------------------------------------------------- Scanning by hand
@@ -461,13 +456,14 @@ pub struct ApplyOutcome {
 /// to anybody first, which is the rule at the top of this module.
 #[tauri::command]
 pub fn detect_apply_many(
+    app: AppHandle,
     state: State<'_, AppState>,
     games: Vec<(String, String)>,
 ) -> Vec<ApplyOutcome> {
     let mut out = Vec::with_capacity(games.len());
 
     for (slug, path) in games {
-        match detect_apply(state.clone(), slug.clone(), path.clone()) {
+        match detect_apply(app.clone(), state.clone(), slug.clone(), path.clone()) {
             Ok(()) => out.push(ApplyOutcome {
                 slug,
                 path,

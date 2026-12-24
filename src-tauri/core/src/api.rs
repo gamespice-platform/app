@@ -255,7 +255,14 @@ impl ApiClient {
             None => (path, None),
         };
 
-        if !route.starts_with('/') || route.starts_with("//") || route.contains("..") {
+        // The URL parser reads `%2e` as a dot and drops tabs and newlines, so
+        // either can spell a `..` that a plain substring test does not see.
+        if !route.starts_with('/')
+            || route.starts_with("//")
+            || route.contains("..")
+            || route.to_ascii_lowercase().contains("%2e")
+            || path.chars().any(char::is_control)
+        {
             return Err(AppError::invalid("Bad API path."));
         }
 
@@ -680,6 +687,13 @@ mod tests {
             "/me",
         ] {
             assert!(ApiClient::url(good).is_ok(), "{good} should be allowed");
+        }
+    }
+
+    #[test]
+    fn a_disguised_parent_segment_is_refused() {
+        for path in ["/a/%2e%2e/b", "/a/%2E./b", "/a/.\t./b", "/a\n"] {
+            assert!(ApiClient::url(path).is_err(), "{path:?}");
         }
     }
 

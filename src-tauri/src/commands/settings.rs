@@ -26,6 +26,8 @@ pub(crate) fn protected_dirs(app: &AppHandle, state: &AppState) -> Vec<PathBuf> 
         state.paths.logs.clone(),
         state.paths.cache.clone(),
         state.paths.plugins.clone(),
+        state.paths.staging_dir(),
+        state.paths.backup_dir(),
     ];
 
     if let Ok(home) = app.path().home_dir() {

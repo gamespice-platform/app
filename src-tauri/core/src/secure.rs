@@ -115,6 +115,30 @@ fn scoped(name: &str) -> String {
     }
 }
 
+/// Write a secret readable by its owner only, from the first byte: writing and
+/// then narrowing the mode leaves a moment in which anyone on the machine can
+/// open the file.
+fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+
+        options.mode(0o600);
+        let file = options.open(path)?;
+        // `mode` applies only to a file being created.
+        file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        (&file).write_all(bytes)
+    }
+
+    #[cfg(not(unix))]
+    options.open(path)?.write_all(bytes)
+}
+
 pub struct SecureStore {
     /// The whole store on mobile; the fallback on a desktop with no credential
     /// service running.
@@ -173,14 +197,7 @@ impl SecureStore {
 
         let path = self.secrets.join(&name);
 
-        std::fs::write(&path, value.as_bytes())?;
-
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-
-            let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
-        }
+        write_private(&path, value.as_bytes())?;
 
         Ok(())
     }
@@ -287,17 +304,7 @@ impl SecureStore {
             std::fs::create_dir_all(parent)?;
         }
 
-        std::fs::write(&self.fallback, token.as_bytes())?;
-
-        // 0600. The directory is already private on every supported platform,
-        // but a shared-home Linux box is exactly where that assumption breaks.
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-
-            let _ =
-                std::fs::set_permissions(&self.fallback, std::fs::Permissions::from_mode(0o600));
-        }
+        write_private(&self.fallback, token.as_bytes())?;
 
         Ok(())
     }

@@ -304,8 +304,25 @@ pub fn default_client(version: &str) -> AppResult<reqwest::Client> {
         // Enough for a slow mirror to answer; the transfer itself is bounded by
         // the stream, not by this.
         .connect_timeout(Duration::from_secs(20))
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.previous().len() >= MAX_REDIRECTS {
+                attempt.error("too many redirects")
+            } else if downgrades(attempt.previous().last(), attempt.url()) {
+                attempt.error("redirect from https to an unencrypted address")
+            } else {
+                attempt.follow()
+            }
+        }))
         .build()
         .map_err(|e| AppError::internal(format!("http client: {e}")))
+}
+
+const MAX_REDIRECTS: usize = 10;
+
+/// A redirect off HTTPS. Callers check the scheme of the address they ask for,
+/// which means nothing if the answer may move the transfer to plain HTTP.
+fn downgrades(from: Option<&reqwest::Url>, to: &reqwest::Url) -> bool {
+    from.is_some_and(|url| url.scheme() == "https") && to.scheme() != "https"
 }
 
 impl DownloadManager {
@@ -1560,6 +1577,18 @@ fn validate(request: &DownloadRequest) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_redirect_off_https_is_a_downgrade() {
+        let url = |s: &str| reqwest::Url::parse(s).expect("url");
+        let https = url("https://a.example/f");
+        let http = url("http://a.example/f");
+
+        assert!(downgrades(Some(&https), &http));
+        assert!(!downgrades(Some(&https), &https));
+        assert!(!downgrades(Some(&http), &http));
+        assert!(!downgrades(Some(&http), &https));
+    }
 
     #[test]
     fn the_ceiling_zero_is_unlimited() {

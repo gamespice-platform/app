@@ -31,7 +31,7 @@ const DEFAULT_MAX_DOWNLOAD: u64 = 2 * 1024 * 1024 * 1024;
 /// Cap on total extracted bytes, per extract step. A zip bomb is a 40 KB file
 /// that becomes 5 GB; without this the jail's path checks are irrelevant
 /// because the disk fills before anything escapes.
-const MAX_EXTRACT_BYTES: u64 = 8 * 1024 * 1024 * 1024;
+pub(crate) const MAX_EXTRACT_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 
 /// Cap on entry count, for the same reason at the other extreme: millions of
 /// empty files.
@@ -802,9 +802,8 @@ fn extract_zip_within(
         /*
          * `enclosed_name` is zip-rs's own zip-slip guard: it returns None
          * for absolute paths, `..` components and Windows drive prefixes.
-         * We use it AND re-check through the jail, because it protects
-         * against the archive's own claims while the jail additionally
-         * protects against symlinks already on disk.
+         * That covers the archive's own claims; `entry_target` below covers
+         * links already on disk.
          */
         let Some(raw) = entry.enclosed_name() else {
             return Err(AppError::jail("Archive contains an unsafe path."));
@@ -831,11 +830,7 @@ fn extract_zip_within(
             return Err(too_large());
         }
 
-        let target = crate::plugins::jail::join_relative(dest, &relative)?;
-
-        if !target.starts_with(dest) {
-            return Err(AppError::jail("Archive entry escapes its destination."));
-        }
+        let target = entry_target(dest, &relative)?;
 
         ensure_parent(&target)?;
 
@@ -964,12 +959,7 @@ fn extract_7z_within(
             };
 
             let remaining = max_bytes.saturating_sub(total);
-            let target = crate::plugins::jail::join_relative(dest, &relative)
-                .map_err(|_| refuse("unsafe path"))?;
-
-            if !target.starts_with(dest) {
-                return Err(refuse("unsafe path"));
-            }
+            let target = entry_target(dest, &relative).map_err(|_| refuse("unsafe path"))?;
 
             ensure_parent(&target).map_err(|e| refuse(&e.to_string()))?;
 
@@ -1089,11 +1079,7 @@ fn extract_tar<R: Read>(
             return Err(AppError::jail("Archive has too many entries."));
         }
 
-        let target = crate::plugins::jail::join_relative(dest, &relative)?;
-
-        if !target.starts_with(dest) {
-            return Err(AppError::jail("Archive entry escapes its destination."));
-        }
+        let target = entry_target(dest, &relative)?;
 
         ensure_parent(&target)?;
 
@@ -1104,6 +1090,48 @@ fn extract_tar<R: Read>(
     }
 
     Ok(written)
+}
+
+/// Where an archive entry is written, refused when a link already on disk
+/// would carry the write somewhere else.
+///
+/// The lexical join alone is not enough: `File::create` and `create_dir_all`
+/// follow symlinks, so a linked subfolder sends the file outside `dest`, and a
+/// linked file (a deployed mod) is truncated at its source. Archives cannot
+/// create links (every format refuses them), so only links that predate the
+/// extraction are in question.
+fn entry_target(dest: &Path, relative: &str) -> AppResult<PathBuf> {
+    let target = crate::plugins::jail::join_relative(dest, relative)?;
+    let below = target
+        .strip_prefix(dest)
+        .map_err(|_| AppError::jail("Archive entry escapes its destination."))?;
+
+    let mut cursor = dest.to_path_buf();
+
+    for part in below.components() {
+        cursor.push(part);
+
+        let Ok(meta) = cursor.symlink_metadata() else {
+            // Nothing here yet, so nothing below it either.
+            break;
+        };
+
+        if !meta.file_type().is_symlink() {
+            continue;
+        }
+
+        let inside = cursor != target
+            && crate::canon::canonicalize(&cursor)
+                .is_ok_and(|real| real.starts_with(crate::canon::canonicalize_or_keep(dest)));
+
+        if !inside {
+            return Err(AppError::jail(format!(
+                "'{relative}' would be written through a link."
+            )));
+        }
+    }
+
+    Ok(target)
 }
 
 fn components(raw: &Path) -> Vec<String> {
@@ -1404,6 +1432,38 @@ mod tests {
             std::fs::metadata(dest.join("big.bin")).map_or(0, |m| m.len()) <= 1024,
             "more than the cap reached the disk"
         );
+    }
+
+    /// A link already on disk must not carry an entry out of the destination,
+    /// whether it is a folder on the way or the file itself.
+    #[cfg(unix)]
+    #[test]
+    fn extraction_does_not_write_through_a_link() {
+        for (link_at, entry) in [("sub", "sub/x.txt"), ("x.txt", "x.txt")] {
+            let tmp = tempfile::tempdir().expect("tempdir");
+            let archive = tmp.path().join("m.zip");
+            zip_of(&archive, &[entry]);
+
+            let outside = tmp.path().join("outside");
+            std::fs::create_dir_all(&outside).expect("mkdir");
+            std::fs::write(outside.join("x.txt"), b"theirs").expect("write");
+
+            let dest = tmp.path().join("out");
+            std::fs::create_dir_all(&dest).expect("mkdir");
+
+            let to = if link_at == "sub" {
+                outside.clone()
+            } else {
+                outside.join("x.txt")
+            };
+            std::os::unix::fs::symlink(to, dest.join(link_at)).expect("symlink");
+
+            assert!(extract_archive(&archive, &dest, &Default::default()).is_err());
+            assert_eq!(
+                std::fs::read(outside.join("x.txt")).expect("read"),
+                b"theirs"
+            );
+        }
     }
 
     fn zip_of(path: &Path, names: &[&str]) {

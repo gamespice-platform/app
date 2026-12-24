@@ -356,7 +356,9 @@ fn assert_real_ancestor_inside(target: &Path, root: &Path) -> AppResult<()> {
     let mut cursor = target;
 
     loop {
-        if cursor.exists() {
+        // Not `exists()`, which follows: a dangling link reads as absent, and a
+        // write through it would create its target wherever that points.
+        if cursor.symlink_metadata().is_ok() {
             /*
              * Through `canon`, and so is the root above — the two are compared
              * with `starts_with`, and on Windows a canonicalised path carries
@@ -560,5 +562,19 @@ mod tests {
         let target = join_relative(&real_root, "escape/file").expect("joins");
 
         assert!(assert_real_ancestor_inside(&target, &real_root).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_symlink_is_refused() {
+        let root = base();
+        let outside = base();
+
+        let link = root.path().join("later");
+        std::os::unix::fs::symlink(outside.path().join("not-yet"), &link).expect("symlink");
+
+        let real_root = crate::canon::canonicalize(root.path()).expect("canonicalize");
+
+        assert!(assert_real_ancestor_inside(&real_root.join("later"), &real_root).is_err());
     }
 }
