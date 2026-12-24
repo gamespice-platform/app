@@ -875,7 +875,7 @@ fn extract_7z_within(
     opts: &ExtractOpts,
     max_bytes: u64,
 ) -> AppResult<Vec<PathBuf>> {
-    use sevenz_rust2::{Password, SevenZReader};
+    use sevenz_rust2::{ArchiveReader, Password};
 
     const UNIX_EXTENSION: u32 = 0x8000;
     const S_IFMT: u32 = 0o170_000;
@@ -886,7 +886,7 @@ fn extract_7z_within(
     let too_large = || AppError::jail("Archive expands to more than the allowed size.");
 
     let file = std::fs::File::open(source)?;
-    let mut reader = SevenZReader::new(file, Password::empty()).map_err(bad)?;
+    let mut reader = ArchiveReader::new(file, Password::empty()).map_err(bad)?;
 
     /*
      * The whole header is judged before any data is decoded: the entry count,
@@ -1608,12 +1608,12 @@ mod tests {
 
     /// `(name, body, windows_attributes)` entries into a fresh `.7z`.
     fn sevenz_of(path: &Path, entries: &[(&str, &[u8], u32)]) {
-        use sevenz_rust2::{SevenZArchiveEntry, SevenZWriter};
+        use sevenz_rust2::{ArchiveEntry, ArchiveWriter};
 
-        let mut w = SevenZWriter::create(path).expect("create 7z");
+        let mut w = ArchiveWriter::create(path).expect("create 7z");
 
         for (name, body, attrs) in entries {
-            let mut e = SevenZArchiveEntry::new_file(name);
+            let mut e = ArchiveEntry::new_file(name);
             if *attrs != 0 {
                 e.has_windows_attributes = true;
                 e.windows_attributes = *attrs;
