@@ -20,6 +20,7 @@ import Select from '~/components/select'
 import { GameIcon } from '~/components/game-icon'
 import { api } from '~/lib/api/client'
 import { PageHeader, StatStrip } from '~/components/page'
+import { ConfirmButton } from '../components/confirm-button'
 
 /**
  * **RCON** — a console for a server you administer.
@@ -503,14 +504,13 @@ export function Console({
                     Edit
                 </button>
 
-                <button
-                    type="button"
+                <ConfirmButton
                     aria-label="Delete this server"
-                    onClick={() => void ipc.rconDelete(server.id).then(onDeleted)}
+                    onConfirm={() => void ipc.rconDelete(server.id).then(onDeleted)}
                     className="rounded-lg border border-border p-1.5 text-muted hover:border-danger hover:text-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 >
                     <FiTrash2 className="size-3" />
-                </button>
+                </ConfirmButton>
             </header>
 
             {settingPassword && (

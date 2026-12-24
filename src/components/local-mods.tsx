@@ -17,6 +17,7 @@ import {
 import { ipc } from '~/lib/ipc/commands'
 import { messageOf } from '~/lib/ipc'
 import ImportDialog, { type ImportTarget } from '~/components/import-dialog'
+import { ConfirmButton } from './confirm-button'
 import {
     type LocalModT,
     type ManagerInfoT,
@@ -430,15 +431,14 @@ export default function LocalMods({
                                             <FiEdit2 className="size-3" />
                                         </button>
 
-                                        <button
-                                            type="button"
-                                            onClick={() => void remove(mod)}
+                                        <ConfirmButton
+                                            onConfirm={() => void remove(mod)}
                                             disabled={busy === `del-${mod.id}`}
                                             title="Delete from this device"
                                             className="rounded-md border border-border p-1.5 text-danger disabled:opacity-50"
                                         >
                                             <FiTrash2 className="size-3" />
-                                        </button>
+                                        </ConfirmButton>
                                     </div>
                                 </div>
 

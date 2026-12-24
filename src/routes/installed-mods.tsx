@@ -41,6 +41,7 @@ import Select from '~/components/select'
 import { GameIcon } from '~/components/game-icon'
 import { ItemThumb } from '~/components/item-thumb'
 import { PageHeader, StatStrip } from '~/components/page'
+import { ConfirmButton } from '../components/confirm-button'
 
 /**
  * **Library → Mods** (`/installed-mods`): every mod on this device, per game,
@@ -419,16 +420,15 @@ function ModLine({ row, onLocalChange }: { row: ModRow; onLocalChange: () => voi
                 ) : null}
 
                 {row.local ? (
-                    <button
-                        type="button"
+                    <ConfirmButton
                         disabled={pending}
-                        onClick={() => void removeLocal()}
+                        onConfirm={() => void removeLocal()}
                         aria-label="Remove"
                         title="Delete this imported mod from the app and every sandbox"
                         className={`${BTN} hover:text-danger`}
                     >
                         <FiTrash2 className="size-3.5" />
-                    </button>
+                    </ConfirmButton>
                 ) : null}
             </div>
         </div>
