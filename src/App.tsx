@@ -21,8 +21,8 @@ import SettingsLayout from '~/routes/settings'
  * the wait is a parse rather than a download, and the Library (where the app
  * opens) stays in the entry chunk.
  */
-function page<K extends string>(
-    load: () => Promise<Record<K, ComponentType>>,
+function page<K extends string = 'default'>(
+    load: () => Promise<Record<NoInfer<K>, ComponentType>>,
     name = 'default' as K
 ) {
     return () => load().then((m) => ({ Component: m[name] }))

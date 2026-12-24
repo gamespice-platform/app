@@ -12,8 +12,6 @@
 //! The same applies to staging: a staging folder is derived from the sandbox
 //! id, never supplied.
 
-use std::path::PathBuf;
-
 use serde::Serialize;
 use tauri::State;
 

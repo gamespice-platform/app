@@ -141,10 +141,11 @@ pub fn detect_apply(
         ))
     })?;
 
-    let (_, stored) =
-        state
-            .settings
-            .set_game_dir(&app_id.to_string(), Some(&path), &protected_dirs(&app, &state))?;
+    let (_, stored) = state.settings.set_game_dir(
+        &app_id.to_string(),
+        Some(&path),
+        &protected_dirs(&app, &state),
+    )?;
 
     tmc_core::audit!(
         state.audit,
