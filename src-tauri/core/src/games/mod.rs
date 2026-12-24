@@ -110,7 +110,9 @@ fn dir_name(app_id: i64, slug: Option<&str>) -> String {
 fn version_dir(version: &str) -> AppResult<String> {
     let trimmed = version.trim();
 
+    // A leading dot would let ".." name the folder above this game.
     let usable = !trimmed.is_empty()
+        && !trimmed.starts_with('.')
         && trimmed.len() <= 64
         && trimmed
             .bytes()
@@ -311,11 +313,6 @@ impl Games {
         // A retry after a failure would otherwise unpack on top of a partial
         // tree, where a file the new archive does not contain survives from the
         // last attempt and gets launched.
-        if dest.exists() {
-            std::fs::remove_dir_all(&dest)?;
-        }
-
-        std::fs::create_dir_all(&dest)?;
         std::fs::create_dir_all(&self.scratch)?;
 
         let archive = self.scratch.join(format!(
@@ -367,20 +364,43 @@ impl Games {
             })
             .await?;
 
-        let outcome = self.unpack(&build, &archive, &dest);
+        /*
+         * Unpacked beside the version folder and renamed over it, so a
+         * reinstall that fails leaves the copy that was already working.
+         */
+        let stage = game_dir.join(format!("{version}.part"));
 
-        // The archive is dead weight once it is unpacked, and it is the largest
-        // file the app ever writes. Removed on failure too: a retry downloads it
-        // again, which is cheaper than a cache directory nobody empties.
-        let _ = std::fs::remove_file(&archive);
-
-        if let Err(error) = outcome {
-            let _ = std::fs::remove_dir_all(&dest);
-
-            return Err(error);
+        if stage.exists() {
+            std::fs::remove_dir_all(&stage)?;
         }
 
-        let entry = self.entry_path(&build, &dest)?;
+        std::fs::create_dir_all(&stage)?;
+
+        let outcome = self
+            .unpack(&build, &archive, &stage)
+            .and_then(|()| self.entry_path(&build, &stage));
+
+        /*
+         * The archive is removed whether or not the unpack worked. It is the
+         * largest file the app writes, and a retry downloading it again is
+         * cheaper than a cache nobody empties.
+         */
+        let _ = std::fs::remove_file(&archive);
+
+        let entry = match outcome {
+            Ok(entry) => entry,
+            Err(error) => {
+                let _ = std::fs::remove_dir_all(&stage);
+
+                return Err(error);
+            }
+        };
+
+        if dest.exists() {
+            std::fs::remove_dir_all(&dest)?;
+        }
+
+        std::fs::rename(&stage, &dest)?;
 
         let now = crate::session::now_ms();
 
@@ -1106,6 +1126,8 @@ mod tests {
         // The update path DELETES sibling directories, so this one is a refusal
         // rather than a fallback: there is no safe name to fall back to.
         assert!(version_dir("../../etc").is_err());
+        assert!(version_dir("..").is_err());
+        assert!(version_dir(".").is_err());
         assert!(version_dir("a/b").is_err());
         assert!(version_dir("").is_err());
     }
