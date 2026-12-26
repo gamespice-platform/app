@@ -280,7 +280,7 @@ pub fn cache_args(
 }
 
 /// What the shell writes under its download folder (gs-cloud `GSCloudLocation.ENTRIES`).
-pub const CACHE_ENTRIES: [&str; 8] = [
+pub const CACHE_ENTRIES: [&str; 9] = [
     "objects",
     "packs",
     "built",
@@ -289,6 +289,7 @@ pub const CACHE_ENTRIES: [&str; 8] = [
     "index.json",
     "inventory.json",
     "mirrors_seen.json",
+    "inventory_deferred.json",
 ];
 
 /// The download folders players picked inside a game, outside `cache`: the
