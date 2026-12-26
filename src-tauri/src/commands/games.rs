@@ -704,10 +704,35 @@ fn dir_bytes(dir: &std::path::Path) -> u64 {
         .sum()
 }
 
+/// The store's own files in the folders players picked inside a game.
+fn picked_entries(cache: &std::path::Path) -> Vec<std::path::PathBuf> {
+    tmc_core::games::build::picked_cache_dirs(cache)
+        .iter()
+        .flat_map(|dir| {
+            tmc_core::games::build::CACHE_ENTRIES
+                .iter()
+                .map(|e| dir.join(e))
+        })
+        .collect()
+}
+
+fn cache_bytes(cache: &std::path::Path) -> u64 {
+    let picked: u64 = picked_entries(cache)
+        .iter()
+        .map(|p| match std::fs::symlink_metadata(p) {
+            Ok(m) if m.is_dir() => dir_bytes(p),
+            Ok(m) if m.is_file() => m.len(),
+            _ => 0,
+        })
+        .sum();
+
+    dir_bytes(cache) + picked
+}
+
 /// How much the kept game downloads take up.
 #[tauri::command]
 pub fn games_cache_size(state: State<'_, AppState>) -> AppResult<u64> {
-    Ok(dir_bytes(&game_cache_dir(&state)))
+    Ok(cache_bytes(&game_cache_dir(&state)))
 }
 
 /// Delete every kept game download; returns the bytes freed.
@@ -723,7 +748,19 @@ pub fn games_cache_clear(state: State<'_, AppState>) -> AppResult<u64> {
     }
 
     let dir = game_cache_dir(&state);
-    let freed = dir_bytes(&dir);
+    let freed = cache_bytes(&dir);
+
+    // Before the cache itself: the list of picked folders is in it.
+    for path in picked_entries(&dir) {
+        let removed = match std::fs::symlink_metadata(&path) {
+            Ok(m) if m.is_dir() => std::fs::remove_dir_all(&path),
+            Ok(_) => std::fs::remove_file(&path),
+            Err(_) => Ok(()),
+        };
+
+        removed
+            .map_err(|e| AppError::internal(format!("could not clear {}: {e}", path.display())))?;
+    }
 
     match std::fs::remove_dir_all(&dir) {
         Ok(()) => {}

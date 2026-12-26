@@ -279,6 +279,30 @@ pub fn cache_args(
     out
 }
 
+/// What the shell writes under its download folder (gs-cloud `GSCloudLocation.ENTRIES`).
+pub const CACHE_ENTRIES: [&str; 8] = [
+    "objects",
+    "packs",
+    "built",
+    "partial",
+    "manifests",
+    "index.json",
+    "inventory.json",
+    "mirrors_seen.json",
+];
+
+/// The download folders players picked inside a game, outside `cache`: the
+/// shell lists them in `cache/elsewhere.txt`. Only a folder that holds a store's
+/// `index.json` counts, and only [`CACHE_ENTRIES`] under it are the app's.
+pub fn picked_cache_dirs(cache: &std::path::Path) -> Vec<std::path::PathBuf> {
+    std::fs::read_to_string(cache.join("elsewhere.txt"))
+        .unwrap_or_default()
+        .lines()
+        .map(std::path::PathBuf::from)
+        .filter(|d| d.is_absolute() && !d.starts_with(cache) && d.join("index.json").is_file())
+        .collect()
+}
+
 /// The argument that keeps a TMC game shell off UDP, when the player said so.
 ///
 /// Empty when UDP is allowed: the shell's own `auto` already tries ENet first and
@@ -917,6 +941,23 @@ mod tests {
         );
         // No separator: not a TMC shell, and nothing is added.
         assert!(cache_args(&["--connect".into()], true, dir, 0).is_empty());
+    }
+
+    #[test]
+    fn picked_folders_need_a_store_and_stay_outside_the_cache() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cache = tmp.path().join("game-cache");
+        let picked = tmp.path().join("picked");
+        let bare = tmp.path().join("bare");
+        for dir in [&cache, &picked, &bare] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        std::fs::write(picked.join("index.json"), "{}").unwrap();
+        std::fs::write(cache.join("index.json"), "{}").unwrap();
+        let listed = [&picked, &bare, &cache].map(|d| d.display().to_string());
+        std::fs::write(cache.join("elsewhere.txt"), listed.join("\n")).unwrap();
+
+        assert_eq!(picked_cache_dirs(&cache), vec![picked]);
     }
 
     #[test]
