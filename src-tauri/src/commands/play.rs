@@ -150,9 +150,16 @@ async fn resolve(state: &AppState, mode: &str, request: &PlayRequest) -> AppResu
         .await?;
 
     if answer.is_null() {
-        return Err(AppError::invalid(
-            "This game cannot be started from here. Open its page to see where it can be.",
-        ));
+        /*
+         * A named server gets its own sentence: the player picked that one, so
+         * the answer is about joining it, not about starting the game.
+         */
+        return Err(AppError::invalid(if request.server_id.is_some() {
+            "Could not join that server. It may be unavailable or not allow this way of \
+             playing. Try again, or pick another server."
+        } else {
+            "This game cannot be started from here. Open its page to see where it can be."
+        }));
     }
 
     serde_json::from_value::<Resolved>(answer)
