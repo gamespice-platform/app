@@ -1,5 +1,9 @@
 The GameSpice App's releases, newest first. A version here is the one in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`; the release workflow refuses a tag that disagrees with `tauri.conf.json`.
 
+## 0.6.1
+
+- Changed: the server browser's favourite button now sits beside Monitor and Join on the right, styled as an outlined button with a label.
+
 ## 0.6.0
 
 - New: a redesigned app. A grouped sidebar with a quick jump (Ctrl K), and the same page layout on every screen.

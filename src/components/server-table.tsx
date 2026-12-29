@@ -290,9 +290,6 @@ export default function ServerTable({
                     <thead className="sticky top-0 z-10">
                         <tr className="border-b border-border bg-surface-secondary text-left text-xs uppercase tracking-wide text-muted">
                             <th className="w-6 py-2 pl-2" />
-                            <th className="w-8 px-0 py-2">
-                                <span className="sr-only">Favourite</span>
-                            </th>
 
                             {/*
                             Ping leads, exactly as it does on the website.
@@ -374,7 +371,11 @@ export default function ServerTable({
                             />
                         ))}
                         {padBottom > 0 && (
-                            <tr aria-hidden style={{ height: padBottom }} data-spacer>
+                            <tr
+                                aria-hidden
+                                style={{ height: padBottom }}
+                                data-spacer
+                            >
                                 <td colSpan={99} className="p-0" />
                             </tr>
                         )}
@@ -489,10 +490,6 @@ function ServerRow({
                     ) : (
                         <FiChevronRight className="size-4" aria-label="Expand" />
                     )}
-                </td>
-
-                <td className="px-0 py-2 align-middle">
-                    <FavoriteStar item={item} />
                 </td>
 
                 <td className="whitespace-nowrap px-2 py-2 pr-5 text-right align-middle">
@@ -621,6 +618,7 @@ function ServerRow({
                     }`}
                 >
                     <div className="inline-flex items-center justify-end gap-1.5">
+                        <FavoriteStar item={item} variant="button" />
                         {item.server?.host && item.server.port ? (
                             <MonitorButton
                                 target={{
@@ -659,7 +657,7 @@ function ServerRow({
                  * and would drift out of alignment the moment a column is added.
                  */
                 <tr className="border-b border-border bg-surface">
-                    <td colSpan={10} className="p-0">
+                    <td colSpan={9} className="p-0">
                         {/*
                             `sticky left-0` pins the panel to the visible edge
                             of the horizontally-scrolling table. Without it the

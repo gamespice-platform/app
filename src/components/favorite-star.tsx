@@ -14,15 +14,29 @@ import { toggleFavoriteItem } from '~/lib/favorites-sync'
 export default function FavoriteStar({
     item,
     className = '',
+    variant = 'icon',
 }: {
     item: ContentSummaryT
     className?: string
+    /** `button` matches the Monitor/Join row actions: outlined, with a label. */
+    variant?: 'icon' | 'button'
 }) {
     const favorites = useFavorites()
     const on = String(item.id) in favorites
     const label = on
         ? `Remove ${item.name} from favourites`
         : `Add ${item.name} to favourites`
+
+    const style =
+        variant === 'button'
+            ? `inline-flex items-center gap-1.5 rounded-md border bg-surface px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  on
+                      ? 'border-warning text-warning'
+                      : 'border-border hover:border-accent hover:text-accent'
+              }`
+            : `rounded-md p-1 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+                  on ? 'text-warning' : 'text-muted hover:text-foreground'
+              }`
 
     return (
         <button
@@ -35,11 +49,14 @@ export default function FavoriteStar({
                 e.stopPropagation()
                 void toggleFavoriteItem(item)
             }}
-            className={`rounded-md p-1 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
-                on ? 'text-warning' : 'text-muted hover:text-foreground'
-            } ${className}`}
+            className={`${style} ${className}`}
         >
-            <FiStar className={`size-4 ${on ? 'fill-current' : ''}`} />
+            <FiStar
+                className={`${variant === 'button' ? 'size-3.5' : 'size-4'} ${
+                    on ? 'fill-current' : ''
+                }`}
+            />
+            {variant === 'button' && <span>{on ? 'Favourited' : 'Favourite'}</span>}
         </button>
     )
 }
