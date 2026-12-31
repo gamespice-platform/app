@@ -19,7 +19,7 @@ npm run shots:marketing -- --site ~/wt/website-gs-shots
 ## What is real and what is seeded
 
 - **Real:** the app's own UI, unchanged. Every server call goes to `tmcdev.net` with a dev account's token, which lives only in `~/.config/gamespice-shots/token`. That account is `spicedemo`, and it carries no personal data.
-- **Seeded** (`seed.ts`): what lives on the user's machine. That covers sandboxes, game folders, the download queue, playtime and settings.
+- **Seeded** (`seed.ts`): what lives on the user's machine. That covers sandboxes, game folders, the download queue, playtime and settings. Also the files the config editor lists (invented names and contents) and the RCON servers and history (invented hosts).
 - **Seeded where dev is too thin to show the feature:**
   - The mod catalogue: the packs, their names and counts, and the demo owners (NovaRift, KiteRunner and others).
   - The server browse: six invented servers on `*.example.net`.
@@ -55,4 +55,4 @@ The compose step is deterministic: the fonts are the app's own (`src/assets/font
 
 ## README images
 
-`node scripts/shots/make-banner.mjs` (needs the dark raws in `out/raw`, so run `capture` first) writes `docs/banner.png` (1280x640, the same size as the other GameSpice repos) and the six `docs/screenshots/*.webp` the README Previews table uses. The banner is HTML rendered by Chromium: the Workshop capture as the background, a dark gradient over it, the mark and name at the top left and the feature pills at the bottom. Edit `PILLS` and `SHOTS` at the top of the script when the feature list or the table changes, and re-run it after any UI change. `--no-banner` and `--no-shots` build one half.
+`node scripts/shots/make-banner.mjs` (needs the dark raws in `out/raw`, so run `capture` first) writes `docs/banner.png` (1280x640, the same size as the other GameSpice repos) and the `docs/screenshots/*.webp` files the README Previews table uses. The banner is HTML rendered by Chromium: the Workshop capture as the background, a dark gradient over it, the mark and name at the top left and the feature pills at the bottom. Edit `PILLS` and `SHOTS` at the top of the script when the feature list or the table changes, and re-run it after any UI change. `--no-banner` and `--no-shots` build one half.

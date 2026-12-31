@@ -46,6 +46,31 @@ export const screens = [
         act: async (page) => { await page.getByText('Party night', { exact: true }).first().click() },
     },
     {
+        // The "Game settings" panel on a sandbox, with one value changed so Save and Revert are live.
+        slot: 'config-editor', route: '/sandboxes', wait: 'main',
+        title: 'Config editor', caption: 'Edit the settings files a game\'s mods read, with a backup on every save.',
+        act: async (page) => {
+            await page.getByText('Party night', { exact: true }).first().click()
+            await page.getByRole('button', { name: /Game settings/ }).click()
+            await page.getByRole('button', { name: /murder_mystery\.cfg/ }).click()
+            const box = page.getByRole('textbox', { name: 'config/murder_mystery.cfg' })
+            await box.fill((await box.inputValue()).replace('round_seconds = 300', 'round_seconds = 420'))
+            await page.getByRole('button', { name: /Game settings/ }).evaluate((e) => e.scrollIntoView({ block: 'start' }))
+        },
+    },
+    {
+        slot: 'sandbox-editor', route: '/library?view=device', wait: 'main',
+        title: 'Sandbox editor', caption: 'Name a sandbox and pick how its mods reach the game.',
+        act: async (page) => {
+            await page.getByRole('button', { name: 'Edit', exact: true }).first().click()
+            await page.getByRole('dialog', { name: 'Edit sandbox' }).waitFor()
+        },
+    },
+    {
+        slot: 'rcon', route: '/rcon/1', wait: 'text=changelevel sleeper_train',
+        title: 'RCON', caption: 'Run commands on the servers you administer, with passwords kept on your device.',
+    },
+    {
         slot: 'servers', route: '/browse/server', wait: 'main',
         title: 'Servers with live latency', caption: 'Real game queries and a running ping trace for every server.',
         act: async (page) => { await page.getByText('Ember Ridge | Casual 24/7').first().click() },

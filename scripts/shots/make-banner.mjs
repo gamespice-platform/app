@@ -51,6 +51,12 @@ export const SHOTS = [
     ['favourites', 'favourites', 'The Favourites tab of the server browser', 'Favourite servers'],
     ['stores', 'stores', 'The Stores page with four download folders', 'Stores: named download folders'],
     ['library', 'library', 'The Library with its tabs and game cards', 'Library'],
+    ['config-editor', 'config-editor', 'The config editor open on a mod settings file', 'Config editor: a backup on every save'],
+    ['sandbox-editor', 'sandbox-editor', 'The Edit sandbox dialog', 'Sandbox editor'],
+    ['rcon', 'rcon', 'The RCON console with three saved servers', 'RCON'],
+    ['downloads', 'downloads', 'The download queue', 'Downloads: pause, reorder, throttle'],
+    ['friends', 'friends', 'The Friends page', 'Friends and parties'],
+    ['settings', 'settings', 'The app settings page', 'Settings'],
 ]
 
 async function banner() {

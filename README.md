@@ -13,6 +13,18 @@ Shot from the running app in its dark theme, with a demo account on the dev site
 | ![The sandboxes screen with mod sets](docs/screenshots/sandboxes.webp)<br>Sandboxes: keep mod sets apart | ![The Stats page](docs/screenshots/stats.webp)<br>Stats: playtime and progress across games |
 | ![The server monitor on its Notifications tab, with alert rules and recent alerts](docs/screenshots/server-alerts.webp)<br>Server alerts: rules per server, with desktop notifications | ![The Favourites tab of the server browser](docs/screenshots/favourites.webp)<br>Favourite servers: saved to your account or this device |
 | ![The Stores page with four download folders](docs/screenshots/stores.webp)<br>Stores: named download folders, permanent or temporary | ![The Library with its tabs and game cards](docs/screenshots/library.webp)<br>Library: managed, unmanaged and GameSpice games |
+| ![The config editor open on a mod settings file](docs/screenshots/config-editor.webp)<br>Config editor: a backup on every save | ![The Edit sandbox dialog](docs/screenshots/sandbox-editor.webp)<br>Sandbox editor: deployment method, game folder and sync |
+| ![The download queue](docs/screenshots/downloads.webp)<br>Downloads: pause, reorder and throttle | ![The RCON console with three saved servers](docs/screenshots/rcon.webp)<br>RCON: commands on servers you run |
+| ![The Friends page](docs/screenshots/friends.webp)<br>Friends: who is online and what they play | ![The app settings page](docs/screenshots/settings.webp)<br>Settings |
+
+## Guides
+| Guide | What it covers |
+| --- | --- |
+| [Creating and editing a sandbox](docs/guide-sandboxes.md) | The sandbox dialog, its fields and deleting |
+| [Editing a game's settings files](docs/guide-config-editor.md) | The config editor, saving and backups |
+| [Downloads, friends, RCON and settings](docs/guide-app-screens.md) | Four more screens of the app |
+
+Developer documentation is indexed in [docs/README.md](docs/README.md).
 
 ## What it does
 ### Mod Management
@@ -26,7 +38,7 @@ Shot from the running app in its dark theme, with a demo account on the dev site
 - **Shared, sealed layers**: A loader build is installed once into a read-only layer and shared by every sandbox that uses it; removing the sandbox puts the game folder back byte for byte. The same pipeline is data-driven, so other games and loaders need manifests, not code. See [`docs/loaders-and-versions.md`](docs/loaders-and-versions.md).
 ### Server Management
 - **Server Browser**: A full server browser like the one on the website, but with **real-time latency** and **server status** along with latency charts & graphs. You can also filter by game version, mod list, and more.
-- **RCON**: Remote console access to your servers, with a full command history and logging. You can also send commands to multiple servers at once, and even schedule commands to be sent at a later time.
+- **RCON**: Remote console access to your servers (Source RCON and Frostbite), with saved servers, a command history per server and the password encrypted on your device.
 - **Favourites**: Star a server to keep it on the *Favourites* tab. Signed in, the list is saved to your account and follows you to every machine; signed out, it stays on this device.
 - **Server monitor**: Open any server in its own window: a latency graph, a player chart, and min, average, max, p95, jitter and packet loss for the range you pick. Tabs show the players, server variables, details and chat; RCON can sit beside the graph.
 - **Alerts**: Rules per server for a player joining or leaving, a map change, the server going offline or not answering, latency staying high, or the player count passing a number. Alerts show in the monitor and as desktop notifications, with a list of recent ones.

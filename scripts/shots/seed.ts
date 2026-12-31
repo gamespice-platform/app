@@ -185,6 +185,38 @@ const seeds: Record<string, (schema: unknown, a: Record<string, unknown>) => unk
         const base = fake((schema as Sch)._zod.def.innerType ?? schema) as Obj
         return { ...base, deploy: { ...(base.deploy as Obj), defaultStrategy: 'hardlink', supportedStrategies: ['direct', 'hardlink', 'symlink'] } }
     },
+    // The config editor's files are the game's own; these are invented ones of the usual formats.
+    config_available: () => true,
+    config_list: (schema) => rows(schema, ([
+        ['Mod settings', 'config/murder_mystery.cfg', 1284, 60 * 26],
+        ['Mod settings', 'config/prop_hunt.cfg', 902, 60 * 24 * 3],
+        ['Mod settings', 'config/deathrun.toml', 611, 60 * 24 * 8],
+        ['Game options', 'settings/video.ini', 488, 60 * 5],
+        ['Game options', 'settings/controls.ini', 1730, 60 * 24 * 12],
+    ] as [string, string, number, number][]).map(([group, path, size, ago]) => ({
+        group, root: 'gameDir', path, name: path.split('/').pop(), size, modifiedMs: NOW - ago * 60_000, editable: true, reason: null,
+    }))),
+    config_read: () => [
+        '# Murder Mystery settings. Read when the game starts.', '',
+        '[round]', 'round_seconds = 300', 'warmup_seconds = 20', 'min_players = 4', '',
+        '[roles]', 'killers = 1', 'detectives = 1', 'reveal_killer_after_round = true', '',
+        '[maps]', 'rotation = manor, sleeper_train, harbour_market, theatre', 'night_variants = true', 'lights_out_switch = true', '',
+        '[clues]', 'clues_per_round = 6', 'show_clue_trail = false', '',
+    ].join('\n'),
+    // RCON keeps its list on the device; hosts and replies are invented.
+    rcon_list: (schema) => rows(schema, ([
+        [1, 'Party night', 'party.example.net', 27015, 100],
+        [2, 'Practice box', 'practice.example.net', 27016, 100],
+        [3, 'Scrim server', 'scrim.example.net', 27015, 100],
+    ] as [number, string, string, number, number][]).map(([id, name, host, port, appId]) => ({
+        id, name, host, port, protocol: 'source', serverId: null, appId, hasPassword: true, lastUsedAt: iso(id * 90), createdAt: iso(60 * 24 * 20),
+    }))),
+    rcon_history: (schema) => rows(schema, [
+        { command: 'status', output: 'hostname: Party night\nmap     : manor\nplayers : 9 (16 max)', ok: true, at: iso(9) },
+        { command: 'say Next round starts in two minutes', output: 'Console: Next round starts in two minutes', ok: true, at: iso(6) },
+        { command: 'changelevel sleeper_train', output: 'Changing level to sleeper_train', ok: true, at: iso(3) },
+    ]),
+    rcon_is_connected: () => true,
     sandbox_list: (schema) => {
         const mod = (name: string, i: number, v: string) => ({ modKey: `mod:${2 + i}`, kind: 'mod', itemId: 2 + i, name, enabled: true, priority: i, releaseId: 100 + i, version: v, stagedAt: iso(60 * 20), lastError: null })
         const box = (id: number, appId: number, appSlug: string, appName: string, name: string, description: string, mods: unknown[], isDefault: boolean) => ({

@@ -2,6 +2,14 @@
 
 The index. `CLAUDE.md` in the repository root is the always-loaded summary; this tree is the detail, one subject per file, meant to be opened when you touch that subject rather than read end to end.
 
+## User guides
+
+| File | Subject |
+| --- | --- |
+| [guide-sandboxes.md](guide-sandboxes.md) | creating, editing and deleting a sandbox |
+| [guide-config-editor.md](guide-config-editor.md) | editing a game's settings files in the app |
+| [guide-app-screens.md](guide-app-screens.md) | downloads, friends, RCON and settings |
+
 ## Working in this repository
 
 | File | Read it when |
